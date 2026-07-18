@@ -1,0 +1,89 @@
+.pecas-section {
+  background-color: #fff;
+  border: 1px solid #e2e5e9;
+  border-radius: 0.5rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.pecas-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.pecas-select-wrapper {
+  background-color: #f8f9fb;
+  border: 1px dashed #d3d8de;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 0.5rem;
+  transition: all 0.15s ease-in-out;
+}
+
+.pecas-multiselect {
+  min-height: 140px;
+  border-radius: 0.4rem;
+}
+
+.pecas-multiselect option {
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.25rem;
+}
+
+.pecas-multiselect option:checked {
+  background-color: #0d6efd;
+  color: #fff;
+}
+
+.pecas-selecionadas {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #eef0f2;
+}
+
+.pecas-selecionadas-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6c757d;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.pecas-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.peca-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background-color: #e7f1ff;
+  color: #0d6efd;
+  border: 1px solid #cfe2ff;
+  border-radius: 999px;
+  padding: 0.3rem 0.5rem 0.3rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.peca-chip-remove {
+  background: none;
+  border: none;
+  color: #0d6efd;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 0.25rem;
+  border-radius: 50%;
+  transition: background-color 0.15s ease-in-out;
+}
+
+.peca-chip-remove:hover {
+  background-color: rgba(13, 110, 253, 0.15);
+}
