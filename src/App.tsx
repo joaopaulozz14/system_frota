@@ -1,13 +1,13 @@
 import { BrowserRouter } from "react-router-dom";
-import "./App.css";
 import Router from "./router";
-import "bootstrap/dist/css/bootstrap.min.css";
-import "bootstrap/dist/js/bootstrap.bundle.min.js";
+import { FrotaProvider } from "./data/FrotaProvider";
 
 function App() {
   return (
     <BrowserRouter>
-      <Router />
+      <FrotaProvider>
+        <Router />
+      </FrotaProvider>
     </BrowserRouter>
   );
 }

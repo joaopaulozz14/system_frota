@@ -1,4 +1,5 @@
-.pecas-section {
+.pecas-section,
+.observacoes-section {
   background-color: #fff;
   border: 1px solid #e2e5e9;
   border-radius: 0.5rem;
@@ -7,37 +8,14 @@
 
 .pecas-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 0.75rem;
 }
 
-.pecas-select-wrapper {
-  background-color: #f8f9fb;
-  border: 1px dashed #d3d8de;
-  border-radius: 0.5rem;
-  padding: 1rem;
-  margin-bottom: 0.5rem;
-  transition: all 0.15s ease-in-out;
-}
-
-.pecas-multiselect {
-  min-height: 140px;
-  border-radius: 0.4rem;
-}
-
-.pecas-multiselect option {
-  padding: 0.4rem 0.5rem;
-  border-radius: 0.25rem;
-}
-
-.pecas-multiselect option:checked {
-  background-color: #0d6efd;
-  color: #fff;
-}
-
 .pecas-selecionadas {
-  margin-top: 1rem;
   padding-top: 0.75rem;
   border-top: 1px solid #eef0f2;
 }
@@ -52,38 +30,25 @@
   letter-spacing: 0.03em;
 }
 
-.pecas-chips {
+/* Linha de uma peça escolhida: nome, quantidade e remover */
+.peca-item {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.peca-chip {
-  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  background-color: #e7f1ff;
-  color: #0d6efd;
-  border: 1px solid #cfe2ff;
-  border-radius: 999px;
-  padding: 0.3rem 0.5rem 0.3rem 0.85rem;
-  font-size: 0.85rem;
-  font-weight: 500;
-  line-height: 1;
+  gap: 0.75rem;
+  background-color: #f8f9fb;
+  border: 1px solid #e7ebf0;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
 }
 
-.peca-chip-remove {
-  background: none;
-  border: none;
-  color: #0d6efd;
-  font-size: 1.1rem;
-  line-height: 1;
-  cursor: pointer;
-  padding: 0 0.25rem;
-  border-radius: 50%;
-  transition: background-color 0.15s ease-in-out;
+.peca-item-qtd {
+  width: 90px;
+  flex-shrink: 0;
 }
 
-.peca-chip-remove:hover {
-  background-color: rgba(13, 110, 253, 0.15);
+@media (max-width: 575.98px) {
+  .pecas-section,
+  .observacoes-section {
+    padding: 1rem;
+  }
 }
