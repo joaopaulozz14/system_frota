@@ -1,0 +1,218 @@
+// Banco de dados do Sistema de Frota (MySQL 8+)
+// Depois de alterar este arquivo, rode: npm run db:migrate
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ===================== Usuários =====================
+
+enum Perfil {
+  ADMIN
+  GESTOR
+  MECANICO
+}
+
+model Usuario {
+  id            Int      @id @default(autoincrement())
+  nome          String   @db.VarChar(120)
+  email         String   @unique @db.VarChar(160)
+  senha_hash    String   @db.VarChar(100)
+  perfil        Perfil   @default(MECANICO)
+  ativo         Boolean  @default(true)
+  criado_em     DateTime @default(now())
+  atualizado_em DateTime @updatedAt
+
+  ordens_abertas OrdemServico[]        @relation("AutorAbertura")
+  observacoes    Observacao[]
+  historico      HistoricoOS[]
+  movimentacoes  MovimentacaoEstoque[]
+
+  @@map("usuario")
+}
+
+// ===================== Ônibus =====================
+
+enum StatusOnibus {
+  ATIVO
+  EM_REVISAO
+  EM_MANUTENCAO
+  INATIVO
+}
+
+model Onibus {
+  id                   Int          @id @default(autoincrement())
+  placa                String       @unique @db.VarChar(8)
+  modelo               String       @db.VarChar(80)
+  marca                String       @db.VarChar(80)
+  ano                  Int
+  km_atual             Int
+  /// KM em que a próxima revisão geral deve ser feita
+  proxima_revisao      Int?
+  km_ultima_troca_oleo Int?
+  status               StatusOnibus @default(ATIVO)
+  criado_em            DateTime     @default(now())
+  atualizado_em        DateTime     @updatedAt
+
+  ordens OrdemServico[]
+
+  @@map("onibus")
+}
+
+// ===================== Peças e estoque =====================
+
+model Peca {
+  id             Int      @id @default(autoincrement())
+  nome           String   @db.VarChar(120)
+  codigo         String   @unique @db.VarChar(40)
+  fabricante     String   @db.VarChar(80)
+  categoria      String   @db.VarChar(60)
+  descricao      String?  @db.Text
+  /// un, par, jogo, L, kg, m
+  unidade        String   @default("un") @db.VarChar(10)
+  valor          Decimal  @db.Decimal(10, 2)
+  /// Quantidade disponível. O status (Em estoque / Baixo / Esgotado) é calculado a partir dela.
+  quantidade     Int      @default(0)
+  estoque_minimo Int      @default(0)
+  criado_em      DateTime @default(now())
+  atualizado_em  DateTime @updatedAt
+
+  aplicacoes    PecaAplicacao[]
+  itens_os      OsPeca[]
+  movimentacoes MovimentacaoEstoque[]
+
+  @@index([categoria])
+  @@map("peca")
+}
+
+/// Modelos de ônibus em que a peça pode ser usada
+model PecaAplicacao {
+  peca_id Int
+  modelo  String @db.VarChar(80)
+
+  peca Peca @relation(fields: [peca_id], references: [id], onDelete: Cascade)
+
+  @@id([peca_id, modelo])
+  @@map("peca_aplicacao")
+}
+
+enum TipoMovimentacao {
+  /// Compra / recebimento
+  ENTRADA
+  /// Perda, descarte ou uso fora de OS
+  SAIDA
+  /// Peça usada numa OS
+  USO_OS
+  /// Peça devolvida ao estoque ao editar ou excluir uma OS
+  DEVOLUCAO_OS
+}
+
+/// Registro de toda entrada e saída de estoque: quem, quando, quanto e por quê
+model MovimentacaoEstoque {
+  id         Int              @id @default(autoincrement())
+  peca_id    Int
+  usuario_id Int
+  os_id      Int?
+  tipo       TipoMovimentacao
+  /// Sempre positiva; o tipo diz se entrou ou saiu
+  quantidade Int
+  observacao String?          @db.VarChar(255)
+  data       DateTime         @default(now())
+
+  peca    Peca          @relation(fields: [peca_id], references: [id], onDelete: Cascade)
+  usuario Usuario       @relation(fields: [usuario_id], references: [id])
+  os      OrdemServico? @relation(fields: [os_id], references: [id], onDelete: SetNull)
+
+  @@index([peca_id, data])
+  @@map("movimentacao_estoque")
+}
+
+// ===================== Ordens de serviço =====================
+
+enum StatusOS {
+  ABERTO
+  EM_ANDAMENTO
+  FECHADO
+}
+
+model OrdemServico {
+  id                Int       @id @default(autoincrement())
+  onibus_id         Int
+  autor_abertura_id Int
+  descricao         String    @db.VarChar(255)
+  status            StatusOS  @default(ABERTO)
+  km_registrado     Int
+  data_abertura     DateTime  @default(now())
+  data_fechamento   DateTime?
+  atualizado_em     DateTime  @updatedAt
+
+  onibus         Onibus                @relation(fields: [onibus_id], references: [id])
+  autor_abertura Usuario               @relation("AutorAbertura", fields: [autor_abertura_id], references: [id])
+  pecas          OsPeca[]
+  observacoes    Observacao[]
+  historico      HistoricoOS[]
+  movimentacoes  MovimentacaoEstoque[]
+
+  @@index([status])
+  @@index([onibus_id])
+  @@map("ordem_servico")
+}
+
+/// Peças usadas numa OS
+model OsPeca {
+  os_id      Int
+  peca_id    Int
+  quantidade Int
+
+  os   OrdemServico @relation(fields: [os_id], references: [id], onDelete: Cascade)
+  peca Peca         @relation(fields: [peca_id], references: [id])
+
+  @@id([os_id, peca_id])
+  @@map("os_peca")
+}
+
+model Observacao {
+  id         Int      @id @default(autoincrement())
+  os_id      Int
+  usuario_id Int
+  texto      String   @db.Text
+  data       DateTime @default(now())
+
+  os      OrdemServico @relation(fields: [os_id], references: [id], onDelete: Cascade)
+  usuario Usuario      @relation(fields: [usuario_id], references: [id])
+
+  @@map("observacao")
+}
+
+model HistoricoOS {
+  id         Int      @id @default(autoincrement())
+  os_id      Int
+  usuario_id Int
+  acao       String   @db.VarChar(160)
+  data       DateTime @default(now())
+
+  os      OrdemServico @relation(fields: [os_id], references: [id], onDelete: Cascade)
+  usuario Usuario      @relation(fields: [usuario_id], references: [id])
+
+  @@map("historico_os")
+}
+
+// ===================== Configurações =====================
+
+/// Linha única (id = 1) com as configurações gerais do sistema
+model Configuracao {
+  id                      Int    @id @default(1)
+  nome_organizacao        String @db.VarChar(120)
+  intervalo_troca_oleo_km Int    @default(10000)
+  aviso_antecedencia_km   Int    @default(2000)
+  itens_por_pagina        Int    @default(10)
+
+  @@map("configuracao")
+}

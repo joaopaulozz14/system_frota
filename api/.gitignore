@@ -1,0 +1,5 @@
+node_modules
+dist
+.env
+# gerado pelo "prisma generate" (roda sozinho no npm install)
+src/generated

@@ -1,0 +1,131 @@
+# Diagrama de dados
+
+Estrutura do banco MySQL usada pela API. A fonte da verdade é [api/prisma/schema.prisma](../api/prisma/schema.prisma): se mudar o schema, atualize este diagrama também.
+
+```mermaid
+erDiagram
+    USUARIO {
+        int id PK
+        varchar nome
+        varchar email UK
+        varchar senha_hash "bcrypt"
+        enum perfil "ADMIN | GESTOR | MECANICO"
+        boolean ativo
+        datetime criado_em
+        datetime atualizado_em
+    }
+
+    ONIBUS {
+        int id PK
+        varchar placa UK
+        varchar modelo
+        varchar marca
+        int ano
+        int km_atual
+        int proxima_revisao "km da proxima revisao"
+        int km_ultima_troca_oleo
+        enum status "ATIVO | EM_REVISAO | EM_MANUTENCAO | INATIVO"
+        datetime criado_em
+        datetime atualizado_em
+    }
+
+    ORDEM_SERVICO {
+        int id PK
+        int onibus_id FK
+        int autor_abertura_id FK
+        varchar descricao
+        enum status "ABERTO | EM_ANDAMENTO | FECHADO"
+        int km_registrado
+        datetime data_abertura
+        datetime data_fechamento "nulo enquanto aberta"
+        datetime atualizado_em
+    }
+
+    PECA {
+        int id PK
+        varchar nome
+        varchar codigo UK
+        varchar fabricante
+        varchar categoria
+        text descricao
+        varchar unidade "un, par, jogo, L, kg, m"
+        decimal valor
+        int quantidade "status calculado pela quantidade"
+        int estoque_minimo
+        datetime criado_em
+        datetime atualizado_em
+    }
+
+    PECA_APLICACAO {
+        int peca_id PK, FK
+        varchar modelo PK "modelo de onibus"
+    }
+
+    OS_PECA {
+        int os_id PK, FK
+        int peca_id PK, FK
+        int quantidade
+    }
+
+    MOVIMENTACAO_ESTOQUE {
+        int id PK
+        int peca_id FK
+        int usuario_id FK
+        int os_id FK "opcional"
+        enum tipo "ENTRADA | SAIDA | USO_OS | DEVOLUCAO_OS"
+        int quantidade
+        varchar observacao
+        datetime data
+    }
+
+    OBSERVACAO {
+        int id PK
+        int os_id FK
+        int usuario_id FK
+        text texto
+        datetime data
+    }
+
+    HISTORICO_OS {
+        int id PK
+        int os_id FK
+        int usuario_id FK
+        varchar acao
+        datetime data
+    }
+
+    CONFIGURACAO {
+        int id PK "sempre 1"
+        varchar nome_organizacao
+        int intervalo_troca_oleo_km
+        int aviso_antecedencia_km
+        int itens_por_pagina
+    }
+
+    ONIBUS ||--o{ ORDEM_SERVICO : possui
+    USUARIO ||--o{ ORDEM_SERVICO : abre
+    ORDEM_SERVICO ||--o{ OS_PECA : contem
+    PECA ||--o{ OS_PECA : "usada em"
+    ORDEM_SERVICO ||--o{ OBSERVACAO : registra
+    ORDEM_SERVICO ||--o{ HISTORICO_OS : gera
+    USUARIO ||--o{ OBSERVACAO : escreve
+    USUARIO ||--o{ HISTORICO_OS : executa
+    PECA ||--o{ PECA_APLICACAO : "serve em"
+    PECA ||--o{ MOVIMENTACAO_ESTOQUE : movimenta
+    USUARIO ||--o{ MOVIMENTACAO_ESTOQUE : registra
+    ORDEM_SERVICO |o--o{ MOVIMENTACAO_ESTOQUE : origina
+```
+
+## O que mudou em relação ao diagrama antigo
+
+| Tabela | Mudança | Por quê |
+|---|---|---|
+| `USUARIO` | **nova** | Login com senha e perfis. Quem abriu a OS, escreveu observações e mexeu no estoque passa a ser um usuário, não um nome em texto. |
+| `ONIBUS` | + `proxima_revisao`, `km_ultima_troca_oleo` | Alertas de manutenção preventiva. |
+| `ORDEM_SERVICO` | + `autor_abertura_id`; datas viraram `datetime` | Saber quem abriu; datas de verdade permitem filtrar e ordenar. |
+| `PECA` | + `categoria`, `descricao`, `unidade`, `quantidade`, `estoque_minimo`; **`status` saiu** | O status (Em estoque / Baixo / Esgotado) é calculado pela quantidade, então não pode ficar desatualizado. |
+| `PECA_APLICACAO` | **nova** | Em quais modelos de ônibus a peça serve. |
+| `MOVIMENTACAO_ESTOQUE` | **nova** | Toda entrada e saída de peça fica registrada: quem, quando, quanto e em qual OS. |
+| `OBSERVACAO`, `HISTORICO_OS` | `autor` (texto) → `usuario_id`; ganharam `id` e `os_id` | Ligação real com o usuário e com a OS. |
+| `CONFIGURACAO` | **nova** | Intervalo de troca de óleo, antecedência dos avisos, nome da organização. |
+| Status | viraram `enum` | O banco só aceita os valores válidos. |
