@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Offcanvas } from "react-bootstrap";
 import {
+  BoxArrowRight,
   House,
   Gear,
+  Key,
   People,
   Truck,
   Paperclip,
@@ -9,6 +12,8 @@ import {
 } from "react-bootstrap-icons";
 import { NavLink } from "react-router-dom";
 import { useFrota } from "../data/frotaContext";
+import { useAuth } from "../auth/authContext";
+import TrocarSenhaModal from "./trocarSenhaModal";
 
 type NavBarProps = {
   /** Controla o menu em telas pequenas (aberto pelo botão ☰ da barra superior) */
@@ -38,6 +43,8 @@ const iniciais = (nome: string) =>
 
 function ConteudoMenu({ onNavigate }: { onNavigate?: () => void }) {
   const { config, usuarioAtual } = useFrota();
+  const { ehAdmin, sair } = useAuth();
+  const [trocandoSenha, setTrocandoSenha] = useState(false);
 
   return (
     <div className="d-flex flex-column h-100 px-3">
@@ -66,41 +73,60 @@ function ConteudoMenu({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
 
-      <nav className="d-flex flex-column gap-1 mt-4">
-        <div className="sidebar-secao text-secondary fw-bold mb-2">
-          Configurações
-        </div>
-        {linksConfiguracoes.map((link) => (
-          <NavLink
-            key={link.to}
-            to={link.to}
-            onClick={onNavigate}
-            className="sidebar-link"
-          >
-            {link.icone} {link.label}
-          </NavLink>
-        ))}
-      </nav>
+      {/* Usuários e configurações: só ADMIN */}
+      {ehAdmin && (
+        <nav className="d-flex flex-column gap-1 mt-4">
+          <div className="sidebar-secao text-secondary fw-bold mb-2">
+            Configurações
+          </div>
+          {linksConfiguracoes.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              onClick={onNavigate}
+              className="sidebar-link"
+            >
+              {link.icone} {link.label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
 
       {usuarioAtual && (
-        <NavLink
-          to="/usuarios"
-          onClick={onNavigate}
-          className="mt-auto py-3 border-top d-flex align-items-center gap-2"
-          title="Gerenciar usuários"
-        >
-          <div
-            className="sidebar-avatar rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0"
-            aria-hidden="true"
-          >
-            {iniciais(usuarioAtual.nome)}
+        <div className="mt-auto py-3 border-top">
+          <div className="d-flex align-items-center gap-2 mb-2">
+            <div
+              className="sidebar-avatar rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0"
+              aria-hidden="true"
+            >
+              {iniciais(usuarioAtual.nome)}
+            </div>
+            <div className="d-flex flex-column text-secondary min-w-0">
+              <span className="fw-bold text-truncate">{usuarioAtual.nome}</span>
+              <small>{usuarioAtual.perfil}</small>
+            </div>
           </div>
-          <div className="d-flex flex-column text-secondary min-w-0">
-            <span className="fw-bold text-truncate">{usuarioAtual.nome}</span>
-            <small>{usuarioAtual.perfil}</small>
+          <div className="d-flex gap-2">
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary flex-grow-1 d-flex align-items-center justify-content-center gap-1"
+              onClick={() => setTrocandoSenha(true)}
+            >
+              <Key /> Alterar senha
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-danger d-flex align-items-center gap-1"
+              onClick={sair}
+              title="Sair do sistema"
+            >
+              <BoxArrowRight /> Sair
+            </button>
           </div>
-        </NavLink>
+        </div>
       )}
+
+      {trocandoSenha && <TrocarSenhaModal onFechar={() => setTrocandoSenha(false)} />}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { Search } from "react-bootstrap-icons";
 import photo from "../assets/onibusfoto.jpeg";
 import OnibusModal from "../components/onibusModal";
 import { useFrota } from "../data/frotaContext";
+import { useAuth } from "../auth/authContext";
 import { formatarKm, formatarStatusOnibus } from "../utils/formatadores";
 import { corNivel, situacaoManutencao } from "../utils/manutencao";
 
@@ -17,6 +18,7 @@ const corStatus: Record<string, string> = {
 
 function Onibus() {
   const { onibus, config } = useFrota();
+  const { podeGerenciar } = useAuth();
   const [cadastrando, setCadastrando] = useState(false);
   const [busca, setBusca] = useState("");
   const [status, setStatus] = useState("");
@@ -36,9 +38,11 @@ function Onibus() {
           <h6 className="fw-bold mb-1">Veículos</h6>
           <p className="text-muted mb-0">{onibus.length} ônibus cadastrados</p>
         </div>
-        <Button className="flex-shrink-0" onClick={() => setCadastrando(true)}>
-          + Adicionar ônibus
-        </Button>
+        {podeGerenciar && (
+          <Button className="flex-shrink-0" onClick={() => setCadastrando(true)}>
+            + Adicionar ônibus
+          </Button>
+        )}
       </div>
 
       <div className="row g-2 mb-4">

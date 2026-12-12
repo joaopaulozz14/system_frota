@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { TrashFill } from "react-bootstrap-icons";
 import PecaModal from "../../components/pecaModal";
 import { useFrota } from "../../data/frotaContext";
+import { useAuth } from "../../auth/authContext";
 import { formatarData, formatarKm, hoje } from "../../utils/formatadores";
 import "./novaOS.css";
 
@@ -25,6 +26,7 @@ export default function NovaOS() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { onibus, pecas, ordens, usuarioAtual, criarOS, atualizarOS, notificar } = useFrota();
+  const { podeGerenciar } = useAuth();
 
   const osEditando = id ? ordens.find((o) => o.id === Number(id)) : undefined;
   const editando = !!id;
@@ -41,7 +43,7 @@ export default function NovaOS() {
     control,
     reset,
     setValue,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<NovaOSFormData>({
     defaultValues: osEditando
       ? {
@@ -105,7 +107,7 @@ export default function NovaOS() {
     setPecaParaAdicionar("");
   };
 
-  const onSubmit = (data: NovaOSFormData) => {
+  const onSubmit = async (data: NovaOSFormData) => {
     const dados = {
       onibus_id: Number(data.onibus),
       km_registrado: data.km,
@@ -114,15 +116,15 @@ export default function NovaOS() {
     };
 
     if (osEditando) {
-      const resultado = atualizarOS(osEditando.id, dados);
+      const resultado = await atualizarOS(osEditando.id, dados);
       if (!resultado.ok) return notificar(resultado.motivo, "danger");
       notificar(`OS #${osEditando.id} atualizada`);
       navigate(`/os/${osEditando.id}`);
     } else {
-      const resultado = criarOS(dados, data.observacao);
+      const resultado = await criarOS(dados, data.observacao);
       if (!resultado.ok) return notificar(resultado.motivo, "danger");
-      notificar(`OS #${resultado.id} criada`);
-      navigate(`/os/${resultado.id}`);
+      notificar(`OS #${resultado.valor} criada`);
+      navigate(`/os/${resultado.valor}`);
     }
   };
 
@@ -218,13 +220,16 @@ export default function NovaOS() {
         <div className="pecas-section mb-4">
           <div className="pecas-header">
             <h6 className="mb-0">Peças Utilizadas</h6>
-            <button
-              type="button"
-              className="btn btn-sm btn-link px-0"
-              onClick={() => setCatalogando(true)}
-            >
-              + Catalogar nova peça
-            </button>
+            {/* cadastrar peças é para ADMIN e GESTOR */}
+            {podeGerenciar && (
+              <button
+                type="button"
+                className="btn btn-sm btn-link px-0"
+                onClick={() => setCatalogando(true)}
+              >
+                + Catalogar nova peça
+              </button>
+            )}
           </div>
 
           <div className="d-flex flex-column flex-sm-row gap-2 mb-3">
@@ -327,8 +332,8 @@ export default function NovaOS() {
         )}
 
         <div className="d-flex flex-wrap gap-2 mt-4">
-          <button type="submit" className="btn btn-primary">
-            {editando ? "Salvar alterações" : "Salvar OS"}
+          <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+            {isSubmitting ? "Salvando..." : editando ? "Salvar alterações" : "Salvar OS"}
           </button>
           {!editando && (
             <button type="button" className="btn btn-outline-secondary" onClick={() => reset()}>

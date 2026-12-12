@@ -10,9 +10,11 @@ type TablePecasProps = {
   onEditar: (peca: PecaType) => void;
   onExcluir: (peca: PecaType) => void;
   onEstoque: (peca: PecaType) => void;
+  /** Sem permissão (perfil MECANICO), a coluna de ações não aparece */
+  podeGerenciar: boolean;
 };
 
-function TablePecas({ pecas, onEditar, onExcluir, onEstoque }: TablePecasProps) {
+function TablePecas({ pecas, onEditar, onExcluir, onEstoque, podeGerenciar }: TablePecasProps) {
   const { config } = useFrota();
   const { itens, paginaAtual, totalPaginas, setPagina } = usePaginacao(
     pecas,
@@ -33,13 +35,13 @@ function TablePecas({ pecas, onEditar, onExcluir, onEstoque }: TablePecasProps) 
               <th>Valor</th>
               <th>Estoque</th>
               <th>Status</th>
-              <th>Ação</th>
+              {podeGerenciar && <th>Ação</th>}
             </tr>
           </thead>
           <tbody>
             {itens.length === 0 && (
               <tr>
-                <td colSpan={9} className="text-muted py-4">
+                <td colSpan={podeGerenciar ? 9 : 8} className="text-muted py-4">
                   Nenhuma peça encontrada
                 </td>
               </tr>
@@ -74,35 +76,37 @@ function TablePecas({ pecas, onEditar, onExcluir, onEstoque }: TablePecasProps) 
                 <td className="status-cell">
                   <span className={`badge ${corStatusPeca(peca.status)}`}>{peca.status}</span>
                 </td>
-                <td className="text-nowrap">
-                  <button
-                    type="button"
-                    className="btn btn-link btn-sm text-secondary p-1"
-                    title="Movimentar estoque"
-                    aria-label={`Movimentar estoque de ${peca.nome}`}
-                    onClick={() => onEstoque(peca)}
-                  >
-                    <BoxArrowInDown size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-link btn-sm text-secondary p-1 ms-1"
-                    title="Editar"
-                    aria-label={`Editar ${peca.nome}`}
-                    onClick={() => onEditar(peca)}
-                  >
-                    <PencilSquare size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-link btn-sm text-danger p-1 ms-1"
-                    title="Excluir"
-                    aria-label={`Excluir ${peca.nome}`}
-                    onClick={() => onExcluir(peca)}
-                  >
-                    <TrashFill size={15} />
-                  </button>
-                </td>
+                {podeGerenciar && (
+                  <td className="text-nowrap">
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm text-secondary p-1"
+                      title="Movimentar estoque"
+                      aria-label={`Movimentar estoque de ${peca.nome}`}
+                      onClick={() => onEstoque(peca)}
+                    >
+                      <BoxArrowInDown size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm text-secondary p-1 ms-1"
+                      title="Editar"
+                      aria-label={`Editar ${peca.nome}`}
+                      onClick={() => onEditar(peca)}
+                    >
+                      <PencilSquare size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm text-danger p-1 ms-1"
+                      title="Excluir"
+                      aria-label={`Excluir ${peca.nome}`}
+                      onClick={() => onExcluir(peca)}
+                    >
+                      <TrashFill size={15} />
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

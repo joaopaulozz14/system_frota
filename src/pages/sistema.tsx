@@ -1,48 +1,41 @@
-import { useState } from "react";
 import { Button, Form } from "react-bootstrap";
 import { useForm } from "react-hook-form";
-import ConfirmarModal from "../components/confirmarModal";
 import { useFrota } from "../data/frotaContext";
 import type { ConfigType } from "../types/configType";
 
-/** A `key` recria o formulário quando as configurações mudam (ex.: ao restaurar o exemplo) */
+/** A `key` recria o formulário quando as configurações mudam */
 function Sistema() {
   const { config } = useFrota();
   return <ConteudoSistema key={JSON.stringify(config)} />;
 }
 
 function ConteudoSistema() {
-  const { config, salvarConfig, restaurarDadosExemplo, notificar, ...dados } = useFrota();
-  const [confirmandoReset, setConfirmandoReset] = useState(false);
+  const { config, salvarConfig, notificar, onibus, ordens, pecas, usuarios } = useFrota();
 
   const {
     register,
     handleSubmit,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, isSubmitting },
     reset,
   } = useForm<ConfigType>({ defaultValues: config });
 
-  const onSubmit = (valores: ConfigType) => {
-    salvarConfig({ ...config, ...valores, nomeOrganizacao: valores.nomeOrganizacao.trim() });
-    reset(valores);
+  const onSubmit = async (valores: ConfigType) => {
+    const resultado = await salvarConfig({
+      ...valores,
+      nomeOrganizacao: valores.nomeOrganizacao.trim(),
+    });
+    if (!resultado.ok) return notificar(resultado.motivo, "danger");
     notificar("Configurações salvas");
   };
 
+  /** Planilha-resumo em JSON do que está carregado (não substitui o backup do banco) */
   const exportar = () => {
-    const conteudo = {
-      exportadoEm: new Date().toISOString(),
-      config,
-      onibus: dados.onibus,
-      ordens: dados.ordens,
-      pecas: dados.pecas,
-      historico: dados.historico,
-      usuarios: dados.usuarios,
-    };
+    const conteudo = { exportadoEm: new Date().toISOString(), config, onibus, ordens, pecas, usuarios };
     const blob = new Blob([JSON.stringify(conteudo, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `backup-frota-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `frota-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -57,7 +50,7 @@ function ConteudoSistema() {
     <div className="container-fluid px-3 px-md-4 py-4">
       <div className="mb-4">
         <h6 className="fw-bold mb-1">Sistema</h6>
-        <p className="text-muted mb-0">Configurações gerais e dados do sistema</p>
+        <p className="text-muted mb-0">Configurações gerais do sistema</p>
       </div>
 
       <div className="row g-4">
@@ -114,8 +107,8 @@ function ConteudoSistema() {
               </div>
             </div>
             <div className="card-footer bg-white d-flex gap-2">
-              <Button type="submit" disabled={!isDirty}>
-                Salvar
+              <Button type="submit" disabled={!isDirty || isSubmitting}>
+                {isSubmitting ? "Salvando..." : "Salvar"}
               </Button>
               <Button variant="outline-secondary" disabled={!isDirty} onClick={() => reset()}>
                 Descartar alterações
@@ -128,42 +121,23 @@ function ConteudoSistema() {
           <div className="card shadow-sm">
             <div className="card-body">
               <h2 className="h6 mb-2">Dados</h2>
-              <p className="text-muted small">
-                Enquanto o sistema não tem servidor, os dados ficam salvos neste navegador.
-                Limpar os dados do navegador apaga tudo, então exporte um backup de vez em
-                quando.
-              </p>
               <ul className="small mb-3 ps-3">
-                <li>{dados.onibus.length} ônibus</li>
-                <li>{dados.ordens.length} ordens de serviço</li>
-                <li>{dados.pecas.length} peças</li>
-                <li>{dados.usuarios.length} usuários</li>
+                <li>{onibus.length} ônibus</li>
+                <li>{ordens.length} ordens de serviço</li>
+                <li>{pecas.length} peças</li>
+                <li>{usuarios.length} usuários</li>
               </ul>
-              <div className="d-flex flex-wrap gap-2">
-                <Button variant="outline-primary" onClick={exportar}>
-                  Exportar backup (JSON)
-                </Button>
-                <Button variant="outline-danger" onClick={() => setConfirmandoReset(true)}>
-                  Restaurar dados de exemplo
-                </Button>
-              </div>
+              <Button variant="outline-primary" onClick={exportar}>
+                Exportar dados (JSON)
+              </Button>
+              <p className="text-muted small mt-3 mb-0">
+                Os dados ficam no banco MySQL. A cópia de segurança de verdade deve ser feita
+                no servidor do banco (por exemplo, com <code>mysqldump</code>).
+              </p>
             </div>
           </div>
         </div>
       </div>
-
-      <ConfirmarModal
-        show={confirmandoReset}
-        titulo="Restaurar dados de exemplo"
-        mensagem="Todos os ônibus, OS, peças, usuários e configurações cadastrados serão apagados e substituídos pelos dados de exemplo. Essa ação não pode ser desfeita."
-        textoConfirmar="Apagar e restaurar"
-        onConfirmar={() => {
-          restaurarDadosExemplo();
-          setConfirmandoReset(false);
-          notificar("Dados de exemplo restaurados", "info");
-        }}
-        onCancelar={() => setConfirmandoReset(false)}
-      />
     </div>
   );
 }

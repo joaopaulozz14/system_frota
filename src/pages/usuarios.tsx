@@ -4,21 +4,18 @@ import { PencilSquare, TrashFill } from "react-bootstrap-icons";
 import UsuarioModal from "../components/usuarioModal";
 import ConfirmarModal from "../components/confirmarModal";
 import { useFrota } from "../data/frotaContext";
+import { useAuth } from "../auth/authContext";
 import type { UsuarioType } from "../types/usuarioType";
 
 function Usuarios() {
-  const { usuarios, config, salvarConfig, excluirUsuario, notificar } = useFrota();
+  const { usuarios, excluirUsuario, notificar } = useFrota();
+  const { usuario: logado } = useAuth();
   const [editando, setEditando] = useState<{ usuario?: UsuarioType } | null>(null);
   const [excluindo, setExcluindo] = useState<UsuarioType | null>(null);
 
-  const usarComo = (u: UsuarioType) => {
-    salvarConfig({ ...config, usuarioAtualId: u.id });
-    notificar(`Agora usando o sistema como ${u.nome}`, "info");
-  };
-
-  const confirmarExclusao = () => {
+  const confirmarExclusao = async () => {
     if (!excluindo) return;
-    const resultado = excluirUsuario(excluindo.id);
+    const resultado = await excluirUsuario(excluindo.id);
     if (resultado.ok) notificar("Usuário excluído");
     else notificar(resultado.motivo, "danger");
     setExcluindo(null);
@@ -30,7 +27,8 @@ function Usuarios() {
         <div>
           <h6 className="fw-bold mb-1">Usuários</h6>
           <p className="text-muted mb-0">
-            Quem usa o sistema. O usuário atual assina as OS, observações e o histórico.
+            Quem pode entrar no sistema. Quem já registrou ações não pode ser excluído, só
+            desativado.
           </p>
         </div>
         <Button className="flex-shrink-0" onClick={() => setEditando({})}>
@@ -52,12 +50,12 @@ function Usuarios() {
             </thead>
             <tbody>
               {usuarios.map((u) => {
-                const atual = u.id === config.usuarioAtualId;
+                const voce = u.id === logado?.id;
                 return (
                   <tr key={u.id}>
                     <td>
                       {u.nome}
-                      {atual && <span className="badge bg-primary ms-2">Você</span>}
+                      {voce && <span className="badge bg-primary ms-2">Você</span>}
                     </td>
                     <td className="text-break">{u.email}</td>
                     <td>{u.perfil}</td>
@@ -67,15 +65,6 @@ function Usuarios() {
                       </span>
                     </td>
                     <td className="text-end text-nowrap">
-                      {!atual && u.ativo && (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline-secondary me-2"
-                          onClick={() => usarComo(u)}
-                        >
-                          Usar como
-                        </button>
-                      )}
                       <button
                         type="button"
                         className="btn btn-link btn-sm text-secondary p-1"
@@ -89,8 +78,8 @@ function Usuarios() {
                         type="button"
                         className="btn btn-link btn-sm text-danger p-1 ms-1"
                         aria-label={`Excluir ${u.nome}`}
-                        title={atual ? "Você não pode excluir o usuário atual" : "Excluir"}
-                        disabled={atual}
+                        title={voce ? "Você não pode excluir o próprio usuário" : "Excluir"}
+                        disabled={voce}
                         onClick={() => setExcluindo(u)}
                       >
                         <TrashFill size={15} />

@@ -13,15 +13,23 @@ function EstoqueModal({ peca, onFechar }: EstoqueModalProps) {
   const { movimentarEstoque, notificar } = useFrota();
   const [tipo, setTipo] = useState<"entrada" | "saida">("entrada");
   const [quantidade, setQuantidade] = useState(1);
+  const [observacao, setObservacao] = useState("");
   const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
 
-  const confirmar = (e: FormEvent) => {
+  const confirmar = async (e: FormEvent) => {
     e.preventDefault();
     if (!Number.isInteger(quantidade) || quantidade <= 0) {
       setErro("Informe uma quantidade maior que zero");
       return;
     }
-    const resultado = movimentarEstoque(peca.id, tipo === "entrada" ? quantidade : -quantidade);
+    setSalvando(true);
+    const resultado = await movimentarEstoque(
+      peca.id,
+      tipo === "entrada" ? quantidade : -quantidade,
+      observacao.trim(),
+    );
+    setSalvando(false);
     if (!resultado.ok) {
       setErro(resultado.motivo);
       return;
@@ -78,12 +86,24 @@ function EstoqueModal({ peca, onFechar }: EstoqueModalProps) {
             />
             <Form.Control.Feedback type="invalid">{erro}</Form.Control.Feedback>
           </Form.Group>
+
+          <Form.Group controlId="mov-observacao" className="mt-3">
+            <Form.Label>Motivo (opcional)</Form.Label>
+            <Form.Control
+              placeholder={tipo === "entrada" ? "Ex.: nota fiscal 1234" : "Ex.: peça danificada"}
+              maxLength={255}
+              value={observacao}
+              onChange={(e) => setObservacao(e.target.value)}
+            />
+          </Form.Group>
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={onFechar}>
             Cancelar
           </Button>
-          <Button type="submit">Confirmar</Button>
+          <Button type="submit" disabled={salvando}>
+            {salvando ? "Salvando..." : "Confirmar"}
+          </Button>
         </Modal.Footer>
       </Form>
     </Modal>

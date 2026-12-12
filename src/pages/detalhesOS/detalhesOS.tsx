@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Spinner } from "react-bootstrap";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import photo from "../../assets/onibusfoto.jpeg";
 import {
@@ -11,6 +12,7 @@ import {
 } from "react-icons/fa";
 import ConfirmarModal from "../../components/confirmarModal";
 import { useFrota } from "../../data/frotaContext";
+import { useAuth } from "../../auth/authContext";
 import {
   corStatusOS,
   formatarData,
@@ -45,24 +47,48 @@ const confirmacoes: Record<
   },
 };
 
+/** A `key` reinicia a tela (e a busca na API) ao navegar de uma OS para outra */
 export default function DetalhesOS() {
-  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  return <ConteudoDetalhesOS key={id} id={Number(id)} />;
+}
+
+function ConteudoDetalhesOS({ id }: { id: number }) {
+  const navigate = useNavigate();
   const {
     ordens,
     onibus,
     pecas,
     historico,
+    carregarDetalhesOS,
     alterarStatusOS,
     excluirOS,
     adicionarObservacao,
     notificar,
   } = useFrota();
+  const { podeGerenciar } = useAuth();
 
   const [acao, setAcao] = useState<Acao | null>(null);
   const [novaObservacao, setNovaObservacao] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  // observações e histórico só vêm da API nos detalhes da OS
+  const [carga, setCarga] = useState<"carregando" | "ok" | "erro">("carregando");
 
-  const os = ordens.find((o) => o.id === Number(id));
+  useEffect(() => {
+    carregarDetalhesOS(id).then((r) => setCarga(r.ok ? "ok" : "erro"));
+  }, [id, carregarDetalhesOS]);
+
+  const os = ordens.find((o) => o.id === id);
+
+  if (!os && carga === "carregando") {
+    return (
+      <div className="d-flex justify-content-center py-5">
+        <Spinner animation="border" variant="primary" role="status">
+          <span className="visually-hidden">Carregando...</span>
+        </Spinner>
+      </div>
+    );
+  }
 
   if (!os) {
     return (
@@ -87,26 +113,43 @@ export default function DetalhesOS() {
   const historicoDaOS = historico[os.id] ?? [];
   const fechada = os.status === "Fechado";
 
-  const executarAcao = () => {
-    if (acao === "finalizar") {
-      alterarStatusOS(os.id, "Fechado");
-      notificar(`OS #${os.id} finalizada`);
-    } else if (acao === "reabrir") {
-      alterarStatusOS(os.id, "Aberto");
-      notificar(`OS #${os.id} reaberta`, "info");
-    } else if (acao === "excluir") {
-      excluirOS(os.id);
+  const executarAcao = async () => {
+    const atual = acao;
+    setAcao(null);
+    setSalvando(true);
+    const resultado =
+      atual === "finalizar"
+        ? await alterarStatusOS(os.id, "Fechado")
+        : atual === "reabrir"
+          ? await alterarStatusOS(os.id, "Aberto")
+          : await excluirOS(os.id);
+    setSalvando(false);
+
+    if (!resultado.ok) return notificar(resultado.motivo, "danger");
+    if (atual === "finalizar") notificar(`OS #${os.id} finalizada`);
+    else if (atual === "reabrir") notificar(`OS #${os.id} reaberta`, "info");
+    else {
       notificar(`OS #${os.id} excluída`);
       navigate("/os");
     }
-    setAcao(null);
   };
 
-  const enviarObservacao = (e: FormEvent) => {
+  const iniciarExecucao = async () => {
+    setSalvando(true);
+    const resultado = await alterarStatusOS(os.id, "Em andamento");
+    setSalvando(false);
+    if (resultado.ok) notificar("Execução iniciada", "info");
+    else notificar(resultado.motivo, "danger");
+  };
+
+  const enviarObservacao = async (e: FormEvent) => {
     e.preventDefault();
     const texto = novaObservacao.trim();
     if (!texto) return;
-    adicionarObservacao(os.id, texto);
+    setSalvando(true);
+    const resultado = await adicionarObservacao(os.id, texto);
+    setSalvando(false);
+    if (!resultado.ok) return notificar(resultado.motivo, "danger");
     setNovaObservacao("");
     notificar("Observação adicionada");
   };
@@ -127,10 +170,8 @@ export default function DetalhesOS() {
             <button
               type="button"
               className="btn btn-warning d-flex align-items-center gap-2"
-              onClick={() => {
-                alterarStatusOS(os.id, "Em andamento");
-                notificar("Execução iniciada", "info");
-              }}
+              disabled={salvando}
+              onClick={iniciarExecucao}
             >
               <FaPlay /> Iniciar execução
             </button>
@@ -160,13 +201,16 @@ export default function DetalhesOS() {
               <FaPencilAlt /> Editar
             </Link>
           )}
-          <button
-            type="button"
-            className="btn btn-outline-danger d-flex align-items-center gap-2"
-            onClick={() => setAcao("excluir")}
-          >
-            <FaTrash /> Excluir
-          </button>
+          {podeGerenciar && (
+            <button
+              type="button"
+              className="btn btn-outline-danger d-flex align-items-center gap-2"
+              disabled={salvando}
+              onClick={() => setAcao("excluir")}
+            >
+              <FaTrash /> Excluir
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-secondary d-flex align-items-center gap-2"
@@ -266,7 +310,9 @@ export default function DetalhesOS() {
           <div className="bg-white p-3 p-md-4 border rounded shadow-sm">
             <p className="fw-bold">Observações</p>
             {os.observacoes.length === 0 ? (
-              <p className="text-muted">Nenhuma observação</p>
+              <p className="text-muted">
+                {carga === "carregando" ? "Carregando..." : "Nenhuma observação"}
+              </p>
             ) : (
               os.observacoes.map((obs, index) => (
                 <div key={index} className="mb-3 pb-2 border-bottom">
@@ -294,7 +340,7 @@ export default function DetalhesOS() {
                 <button
                   type="submit"
                   className="btn btn-sm btn-primary"
-                  disabled={!novaObservacao.trim()}
+                  disabled={!novaObservacao.trim() || salvando}
                 >
                   Adicionar observação
                 </button>
@@ -319,7 +365,13 @@ export default function DetalhesOS() {
           <div className="bg-white p-3 p-md-4 border rounded shadow-sm">
             <p className="fw-bold">Histórico da OS</p>
             {historicoDaOS.length === 0 ? (
-              <p className="text-muted mb-0">Sem histórico</p>
+              <p className="text-muted mb-0">
+                {carga === "carregando"
+                  ? "Carregando..."
+                  : carga === "erro"
+                    ? "Não foi possível carregar o histórico"
+                    : "Sem histórico"}
+              </p>
             ) : (
               <ul className="mb-0 ps-3">
                 {historicoDaOS.map((h, index) => (

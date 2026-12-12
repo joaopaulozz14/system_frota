@@ -14,10 +14,12 @@ import PecaModal from "../../components/pecaModal";
 import EstoqueModal from "../../components/estoqueModal";
 import ConfirmarModal from "../../components/confirmarModal";
 import { useFrota } from "../../data/frotaContext";
+import { useAuth } from "../../auth/authContext";
 import type { PecaType } from "../../types/pecaType";
 
 function ConteudoListaPecas({ buscaInicial }: { buscaInicial: string }) {
   const { pecas, excluirPeca, notificar } = useFrota();
+  const { podeGerenciar } = useAuth();
   const [busca, setBusca] = useState(buscaInicial);
   const [status, setStatus] = useState("");
   const [categoria, setCategoria] = useState("");
@@ -39,9 +41,9 @@ function ConteudoListaPecas({ buscaInicial }: { buscaInicial: string }) {
         [p.nome, p.codigo, p.fabricante].some((c) => c.toLowerCase().includes(termo))),
   );
 
-  const confirmarExclusao = () => {
+  const confirmarExclusao = async () => {
     if (!excluindo) return;
-    const resultado = excluirPeca(excluindo.id);
+    const resultado = await excluirPeca(excluindo.id);
     if (resultado.ok) notificar("Peça excluída");
     else notificar(resultado.motivo, "danger");
     setExcluindo(null);
@@ -95,9 +97,11 @@ function ConteudoListaPecas({ buscaInicial }: { buscaInicial: string }) {
           </p>
         </div>
 
-        <Button variant="primary" className="flex-shrink-0" onClick={() => setEditando({})}>
-          + Adicionar Peça
-        </Button>
+        {podeGerenciar && (
+          <Button variant="primary" className="flex-shrink-0" onClick={() => setEditando({})}>
+            + Adicionar Peça
+          </Button>
+        )}
       </div>
 
       <div className="row g-2 mb-3">
@@ -147,6 +151,7 @@ function ConteudoListaPecas({ buscaInicial }: { buscaInicial: string }) {
         onEditar={(peca) => setEditando({ peca })}
         onExcluir={setExcluindo}
         onEstoque={setMovimentando}
+        podeGerenciar={podeGerenciar}
       />
 
       {editando && <PecaModal peca={editando.peca} onFechar={() => setEditando(null)} />}

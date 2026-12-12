@@ -35,21 +35,25 @@ function PecaModal({ peca, onFechar, onSalvo }: PecaModalProps) {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<FormPeca>({
     defaultValues: peca
       ? { ...peca, modelos: peca.aplicacao?.map((a) => a.modelo) ?? [] }
       : { unidade: "un", quantidade: 0, estoque_minimo: 5, modelos: [] },
   });
 
-  const onSubmit = ({ modelos: escolhidos, ...dados }: FormPeca) => {
+  const onSubmit = async ({ modelos: escolhidos, ...dados }: FormPeca) => {
     const aplicacao = escolhidos.map((modelo) => ({
       id: onibus.find((b) => b.modelo === modelo)?.id ?? 0,
       modelo,
     }));
-    const id = salvarPeca({ ...dados, codigo: dados.codigo.toUpperCase(), aplicacao }, peca?.id);
+    const resultado = await salvarPeca(
+      { ...dados, codigo: dados.codigo.toUpperCase(), aplicacao },
+      peca?.id,
+    );
+    if (!resultado.ok) return notificar(resultado.motivo, "danger");
     notificar(peca ? "Peça atualizada" : "Peça cadastrada");
-    onSalvo?.(id);
+    onSalvo?.(resultado.valor);
     onFechar();
   };
 
@@ -131,8 +135,15 @@ function PecaModal({ peca, onFechar, onSalvo }: PecaModalProps) {
             </Form.Group>
 
             <Form.Group className="col-6 col-md-2" controlId="quantidade">
-              <Form.Label>Em estoque</Form.Label>
-              <Form.Control type="number" isInvalid={!!errors.quantidade} {...register("quantidade", numero)} />
+              <Form.Label>{peca ? "Em estoque" : "Qtd. inicial"}</Form.Label>
+              <Form.Control
+                type="number"
+                // depois de cadastrada, a quantidade só muda por "Movimentar estoque" (fica registrado)
+                disabled={!!peca}
+                title={peca ? "Use Movimentar estoque para alterar a quantidade" : undefined}
+                isInvalid={!!errors.quantidade}
+                {...register("quantidade", numero)}
+              />
               <Form.Control.Feedback type="invalid">{errors.quantidade?.message}</Form.Control.Feedback>
             </Form.Group>
 
@@ -172,7 +183,9 @@ function PecaModal({ peca, onFechar, onSalvo }: PecaModalProps) {
           <Button variant="secondary" onClick={onFechar}>
             Cancelar
           </Button>
-          <Button type="submit">Salvar</Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Salvando..." : "Salvar"}
+          </Button>
         </Modal.Footer>
       </Form>
     </Modal>

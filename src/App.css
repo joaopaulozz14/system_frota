@@ -98,6 +98,20 @@ a {
   font-size: 0.9rem;
 }
 
+/* ===== Login ===== */
+.login-pagina {
+  background: linear-gradient(135deg, #e7f1ff 0%, var(--bs-light) 60%);
+}
+
+.login-card {
+  max-width: 420px;
+}
+
+.login-icone {
+  width: 56px;
+  height: 56px;
+}
+
 /* ===== Cards de resumo (OS e Peças) ===== */
 .resumo-icone {
   display: flex;

@@ -5,6 +5,7 @@ import Info from "../../components/Info";
 import OnibusModal from "../../components/onibusModal";
 import ConfirmarModal from "../../components/confirmarModal";
 import { useFrota } from "../../data/frotaContext";
+import { useAuth } from "../../auth/authContext";
 import {
   corStatusOS,
   formatarData,
@@ -33,6 +34,7 @@ export default function DetalhesOnibus() {
     registrarTrocaOleo,
     notificar,
   } = useFrota();
+  const { podeGerenciar } = useAuth();
 
   const [editando, setEditando] = useState(false);
   const [confirmando, setConfirmando] = useState<"excluir" | "oleo" | null>(null);
@@ -75,9 +77,9 @@ export default function DetalhesOnibus() {
     { label: "KM Última Troca de Óleo", value: formatarKm(bus.km_ultima_troca_oleo) },
   ];
 
-  const confirmar = () => {
+  const confirmar = async () => {
     if (confirmando === "excluir") {
-      const resultado = excluirOnibus(bus.id);
+      const resultado = await excluirOnibus(bus.id);
       if (!resultado.ok) {
         notificar(resultado.motivo, "danger");
       } else {
@@ -85,8 +87,9 @@ export default function DetalhesOnibus() {
         navigate("/onibus");
       }
     } else if (confirmando === "oleo") {
-      registrarTrocaOleo(bus.id);
-      notificar(`Troca de óleo registrada em ${formatarKm(bus.km_atual)}`);
+      const resultado = await registrarTrocaOleo(bus.id);
+      if (resultado.ok) notificar(`Troca de óleo registrada em ${formatarKm(bus.km_atual)}`);
+      else notificar(resultado.motivo, "danger");
     }
     setConfirmando(null);
   };
@@ -98,12 +101,16 @@ export default function DetalhesOnibus() {
         <h1 className="h4 mb-0">Ônibus {bus.placa}</h1>
         <div className="d-flex flex-wrap gap-2">
           <Button onClick={() => navigate(`/novaOS?onibus=${bus.id}`)}>+ Nova OS</Button>
-          <Button variant="outline-primary" onClick={() => setEditando(true)}>
-            Editar
-          </Button>
-          <Button variant="outline-danger" onClick={() => setConfirmando("excluir")}>
-            Excluir
-          </Button>
+          {podeGerenciar && (
+            <>
+              <Button variant="outline-primary" onClick={() => setEditando(true)}>
+                Editar
+              </Button>
+              <Button variant="outline-danger" onClick={() => setConfirmando("excluir")}>
+                Excluir
+              </Button>
+            </>
+          )}
           <Button variant="outline-secondary" onClick={() => navigate(-1)}>
             Voltar
           </Button>

@@ -29,7 +29,7 @@ function OnibusModal({ onibus, onFechar, onSalvo }: OnibusModalProps) {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<FormOnibus>({
     defaultValues: onibus
       ? {
@@ -40,8 +40,8 @@ function OnibusModal({ onibus, onFechar, onSalvo }: OnibusModalProps) {
       : { status: "ativo" },
   });
 
-  const onSubmit = (dados: FormOnibus) => {
-    const id = salvarOnibus(
+  const onSubmit = async (dados: FormOnibus) => {
+    const resultado = await salvarOnibus(
       {
         ...dados,
         placa: dados.placa.toUpperCase().replace(/[^A-Z0-9]/g, ""),
@@ -49,8 +49,9 @@ function OnibusModal({ onibus, onFechar, onSalvo }: OnibusModalProps) {
       },
       onibus?.id,
     );
+    if (!resultado.ok) return notificar(resultado.motivo, "danger");
     notificar(onibus ? "Ônibus atualizado" : "Ônibus cadastrado");
-    onSalvo?.(id);
+    onSalvo?.(resultado.valor);
     onFechar();
   };
 
@@ -158,7 +159,9 @@ function OnibusModal({ onibus, onFechar, onSalvo }: OnibusModalProps) {
           <Button variant="secondary" onClick={onFechar}>
             Cancelar
           </Button>
-          <Button type="submit">Salvar</Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Salvando..." : "Salvar"}
+          </Button>
         </Modal.Footer>
       </Form>
     </Modal>

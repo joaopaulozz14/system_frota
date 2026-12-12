@@ -1,13 +1,13 @@
 import { BrowserRouter } from "react-router-dom";
 import Router from "./router";
-import { FrotaProvider } from "./data/FrotaProvider";
+import { AuthProvider } from "./auth/AuthProvider";
 
 function App() {
   return (
     <BrowserRouter>
-      <FrotaProvider>
+      <AuthProvider>
         <Router />
-      </FrotaProvider>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

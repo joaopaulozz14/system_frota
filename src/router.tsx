@@ -10,11 +10,25 @@ import NovaOS from "./pages/novaOS/novaOS";
 import Usuarios from "./pages/usuarios";
 import Sistema from "./pages/sistema";
 import NaoEncontrada from "./pages/naoEncontrada";
+import Login from "./pages/login";
+import { RotaProtegida } from "./auth/RotaProtegida";
+import { FrotaProvider } from "./data/FrotaProvider";
 
 const Router = () => {
   return (
     <Routes>
-      <Route element={<DefaultLayout />}>
+      <Route path="/login" element={<Login />} />
+
+      {/* Tudo abaixo exige login; os dados só são carregados depois de entrar */}
+      <Route
+        element={
+          <RotaProtegida>
+            <FrotaProvider>
+              <DefaultLayout />
+            </FrotaProvider>
+          </RotaProtegida>
+        }
+      >
         <Route path="/" element={<Home />} />
         <Route path="/onibus" element={<Onibus />} />
         <Route path="/onibus/:id" element={<DetalhesOnibus />} />
@@ -23,8 +37,22 @@ const Router = () => {
         <Route path="/os/:id/editar" element={<NovaOS />} />
         <Route path="/novaOS" element={<NovaOS />} />
         <Route path="/pecas" element={<ListaPecas />} />
-        <Route path="/usuarios" element={<Usuarios />} />
-        <Route path="/sistema" element={<Sistema />} />
+        <Route
+          path="/usuarios"
+          element={
+            <RotaProtegida perfis={["ADMIN"]}>
+              <Usuarios />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="/sistema"
+          element={
+            <RotaProtegida perfis={["ADMIN"]}>
+              <Sistema />
+            </RotaProtegida>
+          }
+        />
         <Route path="*" element={<NaoEncontrada />} />
       </Route>
     </Routes>
