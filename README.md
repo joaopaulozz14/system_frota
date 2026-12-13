@@ -83,7 +83,7 @@ Para entrar, use o e-mail e a senha definidos em `ADMIN_EMAIL` e `ADMIN_SENHA` n
 api/                 API (Express + Prisma)
   prisma/            schema, migrações e seed
   src/routes/        rotas da API
-docs/                documentação (diagrama de dados)
+docs/                documentação (arquitetura, diagrama de dados, backlog)
 src/                 front-end
   api/               cliente HTTP e conversores
   auth/              login e rotas protegidas
@@ -94,5 +94,7 @@ src/                 front-end
 
 ## Documentação
 
+- [Arquitetura e guia de estudo](docs/arquitetura.md)
 - [Diagrama de dados](docs/diagrama-de-dados.md)
+- [Backlog de funcionalidades](docs/backlog.md)
 - [README da API](api/README.md)
