@@ -17,6 +17,7 @@ erDiagram
 
     ONIBUS {
         int id PK
+        enum tipo "ONIBUS | TRATOR | MARRUA | VAN | CAMINHAO | VEICULO_LEVE | CAMINHONETE"
         varchar placa UK
         varchar modelo
         varchar marca
@@ -25,6 +26,7 @@ erDiagram
         int proxima_revisao "km da proxima revisao"
         int km_ultima_troca_oleo
         enum status "ATIVO | EM_REVISAO | EM_MANUTENCAO | INATIVO"
+        varchar foto "arquivo em api/uploads (opcional)"
         datetime criado_em
         datetime atualizado_em
     }
@@ -72,8 +74,20 @@ erDiagram
         int peca_id FK
         int usuario_id FK
         int os_id FK "opcional"
+        int compra_id FK "opcional"
         enum tipo "ENTRADA | SAIDA | USO_OS | DEVOLUCAO_OS"
         int quantidade
+        decimal valor_unitario "preco pago (compras)"
+        varchar observacao
+        datetime data
+    }
+
+    COMPRA {
+        int id PK
+        int usuario_id FK
+        int os_id FK "opcional: compra feita para uma OS"
+        varchar nota_fiscal
+        varchar fornecedor
         varchar observacao
         datetime data
     }
@@ -114,6 +128,9 @@ erDiagram
     PECA ||--o{ MOVIMENTACAO_ESTOQUE : movimenta
     USUARIO ||--o{ MOVIMENTACAO_ESTOQUE : registra
     ORDEM_SERVICO |o--o{ MOVIMENTACAO_ESTOQUE : origina
+    COMPRA |o--o{ MOVIMENTACAO_ESTOQUE : "traz (entradas)"
+    USUARIO ||--o{ COMPRA : registra
+    ORDEM_SERVICO |o--o{ COMPRA : "motiva"
 ```
 
 ## O que mudou em relação ao diagrama antigo
@@ -122,10 +139,12 @@ erDiagram
 |---|---|---|
 | `USUARIO` | **nova** | Login com senha e perfis. Quem abriu a OS, escreveu observações e mexeu no estoque passa a ser um usuário, não um nome em texto. |
 | `ONIBUS` | + `proxima_revisao`, `km_ultima_troca_oleo` | Alertas de manutenção preventiva. |
+| `ONIBUS` | + `tipo`, `foto` | A frota tem outros veículos além de ônibus; foto opcional (sem ela, o sistema usa uma imagem padrão). |
 | `ORDEM_SERVICO` | + `autor_abertura_id`; datas viraram `datetime` | Saber quem abriu; datas de verdade permitem filtrar e ordenar. |
 | `PECA` | + `categoria`, `descricao`, `unidade`, `quantidade`, `estoque_minimo`; **`status` saiu** | O status (Em estoque / Baixo / Esgotado) é calculado pela quantidade, então não pode ficar desatualizado. |
 | `PECA_APLICACAO` | **nova** | Em quais modelos de ônibus a peça serve. |
 | `MOVIMENTACAO_ESTOQUE` | **nova** | Toda entrada e saída de peça fica registrada: quem, quando, quanto e em qual OS. |
+| `COMPRA` | **nova** | Uma nota fiscal pode trazer várias peças. Cada peça vira uma entrada em `MOVIMENTACAO_ESTOQUE` com o preço pago. |
 | `OBSERVACAO`, `HISTORICO_OS` | `autor` (texto) → `usuario_id`; ganharam `id` e `os_id` | Ligação real com o usuário e com a OS. |
 | `CONFIGURACAO` | **nova** | Intervalo de troca de óleo, antecedência dos avisos, nome da organização. |
 | Status | viraram `enum` | O banco só aceita os valores válidos. |

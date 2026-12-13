@@ -12,6 +12,8 @@ import TablePecas from "../../components/tablePecas";
 import ResumoCards from "../../components/resumoCards";
 import PecaModal from "../../components/pecaModal";
 import EstoqueModal from "../../components/estoqueModal";
+import CompraModal from "../../components/compraModal";
+import HistoricoPecaModal from "../../components/historicoPecaModal";
 import ConfirmarModal from "../../components/confirmarModal";
 import { useFrota } from "../../data/frotaContext";
 import { useAuth } from "../../auth/authContext";
@@ -26,7 +28,10 @@ function ConteudoListaPecas({ buscaInicial }: { buscaInicial: string }) {
 
   // null = fechado; undefined dentro do objeto = cadastro novo
   const [editando, setEditando] = useState<{ peca?: PecaType } | null>(null);
-  const [movimentando, setMovimentando] = useState<PecaType | null>(null);
+  const [saida, setSaida] = useState<PecaType | null>(null);
+  // null = fechado; peca vazia = compra sem peça escolhida
+  const [comprando, setComprando] = useState<{ peca?: PecaType } | null>(null);
+  const [historico, setHistorico] = useState<PecaType | null>(null);
   const [excluindo, setExcluindo] = useState<PecaType | null>(null);
 
   const contarPorStatus = (s: string) => pecas.filter((p) => p.status === s).length;
@@ -97,11 +102,16 @@ function ConteudoListaPecas({ buscaInicial }: { buscaInicial: string }) {
           </p>
         </div>
 
-        {podeGerenciar && (
-          <Button variant="primary" className="flex-shrink-0" onClick={() => setEditando({})}>
-            + Adicionar Peça
+        <div className="d-flex flex-wrap gap-2 flex-shrink-0">
+          <Button variant="success" onClick={() => setComprando({})}>
+            Registrar compra
           </Button>
-        )}
+          {podeGerenciar && (
+            <Button variant="primary" onClick={() => setEditando({})}>
+              + Adicionar Peça
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="row g-2 mb-3">
@@ -148,15 +158,29 @@ function ConteudoListaPecas({ buscaInicial }: { buscaInicial: string }) {
 
       <TablePecas
         pecas={filtradas}
+        onComprar={(peca) => setComprando({ peca })}
+        onHistorico={setHistorico}
+        onSaida={setSaida}
         onEditar={(peca) => setEditando({ peca })}
         onExcluir={setExcluindo}
-        onEstoque={setMovimentando}
         podeGerenciar={podeGerenciar}
       />
 
       {editando && <PecaModal peca={editando.peca} onFechar={() => setEditando(null)} />}
-      {movimentando && (
-        <EstoqueModal peca={movimentando} onFechar={() => setMovimentando(null)} />
+      {saida && <EstoqueModal peca={saida} onFechar={() => setSaida(null)} />}
+      {comprando && (
+        <CompraModal pecaInicial={comprando.peca?.id} onFechar={() => setComprando(null)} />
+      )}
+      {historico && (
+        <HistoricoPecaModal
+          // a peça atualizada (quantidade/valor mudam depois de uma compra)
+          peca={pecas.find((p) => p.id === historico.id) ?? historico}
+          onFechar={() => setHistorico(null)}
+          onComprar={() => {
+            setComprando({ peca: historico });
+            setHistorico(null);
+          }}
+        />
       )}
       <ConfirmarModal
         show={!!excluindo}

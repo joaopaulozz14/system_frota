@@ -66,7 +66,13 @@ usuariosRoutes.delete("/:id", async (req, res) => {
     where: { id },
     select: {
       _count: {
-        select: { ordens_abertas: true, observacoes: true, historico: true, movimentacoes: true },
+        select: {
+          ordens_abertas: true,
+          observacoes: true,
+          historico: true,
+          movimentacoes: true,
+          compras: true,
+        },
       },
     },
   });

@@ -67,7 +67,8 @@ O token vale pelo tempo definido em `JWT_EXPIRA_EM` (padrão 8h).
 | Criar e editar OS, mudar status, observações | ✔ | ✔ | ✔ |
 | Registrar troca de óleo | ✔ | ✔ | ✔ |
 | Cadastrar, editar e excluir ônibus e peças | ✔ | ✔ | |
-| Entrada e saída de estoque | ✔ | ✔ | |
+| Registrar compra (entrada de estoque) | ✔ | ✔ | ✔ |
+| Saída de estoque e entrada avulsa | ✔ | ✔ | |
 | Excluir OS | ✔ | ✔ | |
 | Usuários e configurações | ✔ | | |
 
@@ -84,10 +85,12 @@ Todas começam com `/api`.
 | GET/PUT/DELETE | `/usuarios/:id` | Ver / editar / excluir (com registros no sistema: só desativar) |
 | GET/POST | `/onibus` | Listar (`?busca=&status=`) / criar |
 | GET/PUT/DELETE | `/onibus/:id` | Ver / editar / excluir (com OS: só inativar) |
+| GET | `/uploads/...` | Fotos dos veículos (públicas; salvas em `api/uploads`, fora do Git) |
 | POST | `/onibus/:id/troca-oleo` | Registra troca de óleo no km atual (ou `{ km }`) |
 | GET/POST | `/pecas` | Listar (`?busca=&categoria=&status=`) / criar (`quantidade_inicial`) |
 | GET/PUT/DELETE | `/pecas/:id` | Ver / editar cadastro / excluir |
-| GET/POST | `/pecas/:id/movimentacoes` | Histórico / entrada ou saída `{ tipo, quantidade, observacao? }` |
+| GET/POST | `/pecas/:id/movimentacoes` | Histórico (com compra e OS) / entrada ou saída `{ tipo, quantidade, observacao? }` |
+| POST | `/compras` | Compra de uma ou várias peças `{ nota_fiscal?, fornecedor?, observacao?, os_id?, atualizar_valor, itens: [{ peca_id, quantidade, valor_unitario? }] }`. Liberado para todos os perfis. |
 | GET/POST | `/ordens` | Listar (`?status=&onibus_id=&busca=`) / criar |
 | GET/PUT/DELETE | `/ordens/:id` | Detalhes completos / editar / excluir (devolve as peças ao estoque) |
 | PATCH | `/ordens/:id/status` | `{ status: ABERTO \| EM_ANDAMENTO \| FECHADO }` |

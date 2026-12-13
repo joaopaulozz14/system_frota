@@ -2,12 +2,12 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button, Form, InputGroup } from "react-bootstrap";
 import { Search } from "react-bootstrap-icons";
-import photo from "../assets/onibusfoto.jpeg";
 import OnibusModal from "../components/onibusModal";
 import { useFrota } from "../data/frotaContext";
 import { useAuth } from "../auth/authContext";
 import { formatarKm, formatarStatusOnibus } from "../utils/formatadores";
 import { corNivel, situacaoManutencao } from "../utils/manutencao";
+import { formatarTipoVeiculo, fotoDoVeiculo } from "../utils/veiculos";
 
 const corStatus: Record<string, string> = {
   ativo: "success",
@@ -36,11 +36,13 @@ function Onibus() {
       <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
         <div>
           <h6 className="fw-bold mb-1">Veículos</h6>
-          <p className="text-muted mb-0">{onibus.length} ônibus cadastrados</p>
+          <p className="text-muted mb-0">
+            {onibus.length} {onibus.length === 1 ? "veículo cadastrado" : "veículos cadastrados"}
+          </p>
         </div>
         {podeGerenciar && (
           <Button className="flex-shrink-0" onClick={() => setCadastrando(true)}>
-            + Adicionar ônibus
+            + Adicionar veículo
           </Button>
         )}
       </div>
@@ -93,13 +95,15 @@ function Onibus() {
                 className="card h-100 shadow-sm text-dark text-decoration-none"
               >
                 <img
-                  src={photo}
-                  alt={`Ônibus ${bus.placa}`}
+                  src={fotoDoVeiculo(bus)}
+                  alt={`${formatarTipoVeiculo(bus.tipo)} ${bus.placa}`}
                   className="card-img-top object-fit-cover"
                   style={{ height: "200px" }}
                 />
                 <div className="card-body">
-                  <h5 className="card-title mb-3">Ônibus {bus.placa}</h5>
+                  <h5 className="card-title mb-3">
+                    {formatarTipoVeiculo(bus.tipo)} {bus.placa}
+                  </h5>
                   <p className="mb-1">
                     <span className="text-muted">Marca:</span> {bus.marca}
                   </p>
@@ -118,7 +122,7 @@ function Onibus() {
                     <span
                       className={`badge bg-${corNivel[alerta]} ${alerta === "proxima" ? "text-dark" : ""}`}
                     >
-                      {alerta === "atrasada" ? "Manutenção atrasada" : "Manutenção próxima"}
+                      {alerta === "atrasada" ? "Preventiva atrasada" : "Preventiva próxima"}
                     </span>
                   )}
                 </div>

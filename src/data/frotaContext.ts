@@ -5,6 +5,7 @@ import type { PecaType } from "../types/pecaType";
 import type { HistoricoOS } from "../types/historicoOS";
 import type { UsuarioType } from "../types/usuarioType";
 import type { ConfigType } from "../types/configType";
+import type { DadosCompra, MovimentacaoType } from "../types/movimentacaoType";
 
 export type ItemPecaOS = OrdemServicoType["pecas"][number];
 
@@ -26,7 +27,8 @@ export type DadosOS = {
   pecas: ItemPecaOS[];
 };
 
-export type DadosOnibus = Omit<OnibusType, "id">;
+/** foto: data URL = foto nova, null = remover a atual, ausente = manter */
+export type DadosOnibus = Omit<OnibusType, "id" | "foto"> & { foto?: string | null };
 export type DadosPeca = Omit<PecaType, "id" | "status">;
 export type DadosUsuario = Omit<UsuarioType, "id"> & { senha?: string };
 export type TipoAviso = "success" | "danger" | "warning" | "info";
@@ -56,6 +58,10 @@ export type FrotaContextType = Db & {
   excluirPeca: (id: number) => Promise<Resultado>;
   /** Positivo = entrada, negativo = saída */
   movimentarEstoque: (id: number, quantidade: number, observacao?: string) => Promise<Resultado>;
+  /** Entrada de uma ou várias peças (uma nota fiscal). Devolve o id da compra. */
+  registrarCompra: (dados: DadosCompra) => Promise<Resultado<number>>;
+  /** Histórico de entradas, saídas e usos em OS de uma peça (mais recentes primeiro) */
+  carregarMovimentacoes: (pecaId: number) => Promise<Resultado<MovimentacaoType[]>>;
 
   salvarUsuario: (dados: DadosUsuario, id?: number) => Promise<Resultado<number>>;
   excluirUsuario: (id: number) => Promise<Resultado>;

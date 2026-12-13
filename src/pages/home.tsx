@@ -70,7 +70,7 @@ function Home() {
             icone: <ClipboardCheck size={25} className="text-success" />,
           },
           {
-            titulo: "Manutenção atrasada",
+            titulo: "Preventiva atrasada",
             valor: onibusAtrasados,
             cor: "danger",
             fundoIcone: "#FCDCDC",

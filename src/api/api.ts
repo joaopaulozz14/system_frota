@@ -6,6 +6,11 @@
 const BASE_URL = import.meta.env.VITE_API_URL ?? "/api";
 const CHAVE_TOKEN = "sistema_frota_token";
 
+/** Endereço de um arquivo enviado (ex.: foto), a partir do caminho salvo pela API */
+export function urlArquivo(caminho: string) {
+  return `${BASE_URL}/uploads/${caminho}`;
+}
+
 /** Erro devolvido pela API: { erro, detalhes? } */
 export class ApiErro extends Error {
   status: number;

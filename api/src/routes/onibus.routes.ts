@@ -3,13 +3,24 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { HttpError, idParam, textoBusca } from "../lib/http.js";
 import { exigirPerfil } from "../middlewares/autenticacao.js";
+import { apagarFoto, salvarFoto } from "../services/fotos.js";
 
 export const onibusRoutes = Router();
 
 const statusOnibus = z.enum(["ATIVO", "EM_REVISAO", "EM_MANUTENCAO", "INATIVO"]);
+const tipoVeiculo = z.enum([
+  "ONIBUS",
+  "TRATOR",
+  "MARRUA",
+  "VAN",
+  "CAMINHAO",
+  "VEICULO_LEVE",
+  "CAMINHONETE",
+]);
 const anoMaximo = new Date().getFullYear() + 1;
 
 const onibusSchema = z.object({
+  tipo: tipoVeiculo.default("ONIBUS"),
   // Aceita "abc-1d23" e grava "ABC1D23". Formatos antigo (ABC1234) e Mercosul (ABC1D23).
   placa: z
     .string()
@@ -22,6 +33,11 @@ const onibusSchema = z.object({
   proxima_revisao: z.number().int().min(0).nullable().optional(),
   km_ultima_troca_oleo: z.number().int().min(0).nullable().optional(),
   status: statusOnibus.default("ATIVO"),
+  /**
+   * Foto nova em data URL ("data:image/jpeg;base64,...").
+   * null remove a foto atual; sem o campo, a foto atual é mantida.
+   */
+  foto: z.string().nullable().optional(),
 });
 
 const filtrosSchema = z.object({
@@ -60,16 +76,34 @@ onibusRoutes.get("/:id", async (req, res) => {
 });
 
 onibusRoutes.post("/", exigirPerfil("ADMIN", "GESTOR"), async (req, res) => {
-  const onibus = await prisma.onibus.create({ data: onibusSchema.parse(req.body) });
-  res.status(201).json(onibus);
+  const { foto, ...dados } = onibusSchema.parse(req.body);
+  const arquivo = foto ? await salvarFoto(foto, "onibus") : null;
+  try {
+    const onibus = await prisma.onibus.create({ data: { ...dados, foto: arquivo } });
+    res.status(201).json(onibus);
+  } catch (erro) {
+    await apagarFoto(arquivo); // não deixa arquivo órfão se o cadastro falhar
+    throw erro;
+  }
 });
 
 onibusRoutes.put("/:id", exigirPerfil("ADMIN", "GESTOR"), async (req, res) => {
-  const onibus = await prisma.onibus.update({
-    where: { id: idParam(req) },
-    data: onibusSchema.parse(req.body),
-  });
-  res.json(onibus);
+  const id = idParam(req);
+  const { foto, ...dados } = onibusSchema.parse(req.body);
+
+  const atual = await prisma.onibus.findUnique({ where: { id }, select: { foto: true } });
+  if (!atual) throw new HttpError(404, "Ônibus não encontrado");
+
+  // undefined = mantém, null = remove, texto = foto nova
+  const arquivo = foto === undefined ? atual.foto : foto ? await salvarFoto(foto, "onibus") : null;
+  try {
+    const onibus = await prisma.onibus.update({ where: { id }, data: { ...dados, foto: arquivo } });
+    if (arquivo !== atual.foto) await apagarFoto(atual.foto);
+    res.json(onibus);
+  } catch (erro) {
+    if (arquivo !== atual.foto) await apagarFoto(arquivo);
+    throw erro;
+  }
 });
 
 onibusRoutes.delete("/:id", exigirPerfil("ADMIN", "GESTOR"), async (req, res) => {
@@ -81,7 +115,8 @@ onibusRoutes.delete("/:id", exigirPerfil("ADMIN", "GESTOR"), async (req, res) =>
       `Este ônibus tem ${qtdOS} OS registrada(s) e não pode ser excluído. Mude o status para Inativo.`,
     );
   }
-  await prisma.onibus.delete({ where: { id } });
+  const removido = await prisma.onibus.delete({ where: { id } });
+  await apagarFoto(removido.foto);
   res.status(204).end();
 });
 

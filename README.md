@@ -1,77 +1,97 @@
-<<<<<<< HEAD
-# React + TypeScript + Vite
+# Sistema de Frota
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Sistema de gestão da frota de ônibus da Prefeitura de Corumbá. Ele controla os veículos, as ordens de serviço (OS) da oficina e o estoque de peças.
 
-Currently, two official plugins are available:
+## Funcionalidades
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **Login** com três perfis de acesso: Administrador, Gestor e Mecânico.
+- **Dashboard** com resumo da frota, alertas de estoque baixo e de troca de óleo vencida.
+- **Veículos**: ônibus, trator, marruá, van, caminhão, veículo leve e caminhonete, com foto opcional, status, quilometragem e histórico de OS.
+- **Ordens de serviço**: abertura, edição, mudança de status, peças usadas, observações e histórico de alterações.
+- **Peças**: catálogo com categorias fixas, estoque mínimo e histórico de cada peça (compras, saídas e usos em OS). A baixa no estoque é automática quando uma OS usa peças.
+- **Compras**: entrada de várias peças de uma nota fiscal de uma vez, com fornecedor e preço pago. Também dá para registrar a compra direto na OS, quando a peça foi comprada para ela.
+- **Usuários** e **configurações do sistema**, só para o perfil Administrador.
+- Pesquisa rápida (Ctrl+K) e layout responsivo; o menu lateral vira um botão em telas pequenas.
 
-## React Compiler
+## Tecnologias
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Parte | Tecnologias |
+| --- | --- |
+| Front-end (raiz do projeto) | React 19, TypeScript, Vite, React Bootstrap, React Router, React Hook Form |
+| API (pasta [api/](api/)) | Node.js, Express 5, Prisma 7, MySQL, JWT, Zod |
 
-## Expanding the ESLint configuration
+## Requisitos
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- Node.js **22.12 ou mais novo**
+- MySQL 8 (ou MariaDB)
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Como rodar
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### 1. Banco de dados e API
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Crie um banco vazio no MySQL (por exemplo, `frota`). Depois:
+
+```bash
+cd api
+npm install
+cp .env.example .env    # preencha DATABASE_URL, JWT_SECRET e os dados do admin
+npm run db:migrate      # cria as tabelas
+npm run db:seed         # cria o administrador e os dados de exemplo
+npm run dev             # API em http://localhost:3333
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Mais detalhes da API (rotas, perfis, regras) estão em [api/README.md](api/README.md).
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### 2. Front-end
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Em outro terminal, na raiz do projeto:
+
+```bash
+npm install
+npm run dev             # http://localhost:5173
 ```
-=======
-# system_frota
->>>>>>> 7a4a1ee6350b3365bf280b222805719a06f0af4e
+
+Em desenvolvimento, o Vite repassa as chamadas `/api` para a API na porta 3333. Para usar outro endereço, defina `VITE_API_URL`.
+
+Para entrar, use o e-mail e a senha definidos em `ADMIN_EMAIL` e `ADMIN_SENHA` no `api/.env`.
+
+## Comandos
+
+| Onde | Comando | O que faz |
+| --- | --- | --- |
+| raiz | `npm run dev` | Front-end em modo de desenvolvimento |
+| raiz | `npm run build` | Gera a versão de produção em `dist/` |
+| raiz | `npm run lint` | Verifica o código com o ESLint |
+| `api/` | `npm run dev` | API em modo de desenvolvimento |
+| `api/` | `npm run build` / `npm start` | Compila e roda a API em produção |
+| `api/` | `npm run db:migrate` | Aplica mudanças do schema no banco |
+| `api/` | `npm run db:seed` | Cria o admin e os dados de exemplo |
+| `api/` | `npm run db:studio` | Abre o Prisma Studio para ver o banco |
+
+## Perfis de acesso
+
+| Perfil | Pode fazer |
+| --- | --- |
+| Administrador | Tudo, inclusive usuários e configurações |
+| Gestor | Cadastrar ônibus e peças, movimentar estoque, excluir OS |
+| Mecânico | Consultar, abrir e editar OS, mudar status, registrar observações, troca de óleo e compras |
+
+## Estrutura
+
+```
+api/                 API (Express + Prisma)
+  prisma/            schema, migrações e seed
+  src/routes/        rotas da API
+docs/                documentação (diagrama de dados)
+src/                 front-end
+  api/               cliente HTTP e conversores
+  auth/              login e rotas protegidas
+  components/        componentes reutilizáveis
+  data/              estado global (FrotaProvider)
+  pages/             telas
+```
+
+## Documentação
+
+- [Diagrama de dados](docs/diagrama-de-dados.md)
+- [README da API](api/README.md)

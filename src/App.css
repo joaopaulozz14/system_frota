@@ -174,3 +174,8 @@ a {
 .cursor-pointer {
   cursor: pointer;
 }
+
+/* Botão de menu (Dropdown) sem a setinha padrão */
+.no-caret::after {
+  display: none;
+}

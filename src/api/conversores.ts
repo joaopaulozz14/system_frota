@@ -9,6 +9,7 @@ import type { PecaType, StatusPeca } from "../types/pecaType";
 import type { HistoricoOS } from "../types/historicoOS";
 import type { PerfilUsuario, UsuarioType } from "../types/usuarioType";
 import type { ConfigType } from "../types/configType";
+import type { MovimentacaoType, TipoMovimentacao } from "../types/movimentacaoType";
 
 // ===================== Tipos da API =====================
 
@@ -24,6 +25,8 @@ export type ApiUsuario = {
 
 export type ApiOnibus = {
   id: number;
+  tipo: "ONIBUS" | "TRATOR" | "MARRUA" | "VAN" | "CAMINHAO" | "VEICULO_LEVE" | "CAMINHONETE";
+  foto: string | null;
   placa: string;
   modelo: string;
   marca: string;
@@ -110,6 +113,8 @@ export function perfilParaApi(perfil: PerfilUsuario): ApiPerfil {
 export function onibusDaApi(b: ApiOnibus): OnibusType {
   return {
     id: b.id,
+    tipo: b.tipo.toLowerCase(),
+    foto: b.foto ?? undefined,
     placa: b.placa,
     modelo: b.modelo,
     marca: b.marca,
@@ -121,8 +126,11 @@ export function onibusDaApi(b: ApiOnibus): OnibusType {
   };
 }
 
-export function onibusParaApi(b: Omit<OnibusType, "id">) {
+/** foto: data URL = foto nova, null = remover, ausente = manter a atual */
+export function onibusParaApi(b: Omit<OnibusType, "id" | "foto"> & { foto?: string | null }) {
   return {
+    tipo: b.tipo.toUpperCase(),
+    ...(b.foto !== undefined ? { foto: b.foto } : {}),
     placa: b.placa,
     modelo: b.modelo,
     marca: b.marca,
@@ -211,6 +219,41 @@ export function historicoDaApi(os: ApiOS): HistoricoOS[] {
     data: dataHoraLocal(h.data),
     autor: h.usuario.nome,
   }));
+}
+
+// ===================== Estoque =====================
+
+export type ApiMovimentacao = {
+  id: number;
+  tipo: "ENTRADA" | "SAIDA" | "USO_OS" | "DEVOLUCAO_OS";
+  quantidade: number;
+  /** Decimal: o Prisma envia como texto */
+  valor_unitario: string | number | null;
+  observacao: string | null;
+  data: string;
+  os_id: number | null;
+  usuario: { id: number; nome: string };
+  compra: { id: number; nota_fiscal: string | null; fornecedor: string | null } | null;
+};
+
+export function movimentacaoDaApi(m: ApiMovimentacao): MovimentacaoType {
+  return {
+    id: m.id,
+    tipo: m.tipo.toLowerCase() as TipoMovimentacao,
+    quantidade: m.quantidade,
+    valor_unitario: m.valor_unitario === null ? undefined : Number(m.valor_unitario),
+    observacao: m.observacao ?? undefined,
+    data: dataHoraLocal(m.data),
+    usuario: m.usuario.nome,
+    os_id: m.os_id ?? undefined,
+    compra: m.compra
+      ? {
+          id: m.compra.id,
+          nota_fiscal: m.compra.nota_fiscal ?? undefined,
+          fornecedor: m.compra.fornecedor ?? undefined,
+        }
+      : undefined,
+  };
 }
 
 // ===================== Configurações =====================

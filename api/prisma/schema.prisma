@@ -34,6 +34,7 @@ model Usuario {
   observacoes    Observacao[]
   historico      HistoricoOS[]
   movimentacoes  MovimentacaoEstoque[]
+  compras        Compra[]
 
   @@map("usuario")
 }
@@ -47,8 +48,19 @@ enum StatusOnibus {
   INATIVO
 }
 
+enum TipoVeiculo {
+  ONIBUS
+  TRATOR
+  MARRUA
+  VAN
+  CAMINHAO
+  VEICULO_LEVE
+  CAMINHONETE
+}
+
 model Onibus {
   id                   Int          @id @default(autoincrement())
+  tipo                 TipoVeiculo  @default(ONIBUS)
   placa                String       @unique @db.VarChar(8)
   modelo               String       @db.VarChar(80)
   marca                String       @db.VarChar(80)
@@ -58,6 +70,8 @@ model Onibus {
   proxima_revisao      Int?
   km_ultima_troca_oleo Int?
   status               StatusOnibus @default(ATIVO)
+  /// Arquivo da foto dentro de api/uploads (ex.: onibus/abc.jpg). Sem foto, o front usa a imagem padrão.
+  foto                 String?      @db.VarChar(255)
   criado_em            DateTime     @default(now())
   atualizado_em        DateTime     @updatedAt
 
@@ -114,21 +128,43 @@ enum TipoMovimentacao {
   DEVOLUCAO_OS
 }
 
+/// Uma compra (nota fiscal) pode trazer várias peças; cada peça vira uma movimentação de ENTRADA
+model Compra {
+  id          Int      @id @default(autoincrement())
+  usuario_id  Int
+  /// OS para a qual a compra foi feita (opcional)
+  os_id       Int?
+  nota_fiscal String?  @db.VarChar(60)
+  fornecedor  String?  @db.VarChar(120)
+  observacao  String?  @db.VarChar(255)
+  data        DateTime @default(now())
+
+  usuario Usuario               @relation(fields: [usuario_id], references: [id])
+  os      OrdemServico?         @relation(fields: [os_id], references: [id], onDelete: SetNull)
+  itens   MovimentacaoEstoque[]
+
+  @@map("compra")
+}
+
 /// Registro de toda entrada e saída de estoque: quem, quando, quanto e por quê
 model MovimentacaoEstoque {
-  id         Int              @id @default(autoincrement())
-  peca_id    Int
-  usuario_id Int
-  os_id      Int?
-  tipo       TipoMovimentacao
+  id             Int              @id @default(autoincrement())
+  peca_id        Int
+  usuario_id     Int
+  os_id          Int?
+  compra_id      Int?
+  tipo           TipoMovimentacao
   /// Sempre positiva; o tipo diz se entrou ou saiu
-  quantidade Int
-  observacao String?          @db.VarChar(255)
-  data       DateTime         @default(now())
+  quantidade     Int
+  /// Preço pago por unidade (nas entradas por compra)
+  valor_unitario Decimal?         @db.Decimal(10, 2)
+  observacao     String?          @db.VarChar(255)
+  data           DateTime         @default(now())
 
   peca    Peca          @relation(fields: [peca_id], references: [id], onDelete: Cascade)
   usuario Usuario       @relation(fields: [usuario_id], references: [id])
   os      OrdemServico? @relation(fields: [os_id], references: [id], onDelete: SetNull)
+  compra  Compra?       @relation(fields: [compra_id], references: [id], onDelete: SetNull)
 
   @@index([peca_id, data])
   @@map("movimentacao_estoque")
@@ -159,6 +195,7 @@ model OrdemServico {
   observacoes    Observacao[]
   historico      HistoricoOS[]
   movimentacoes  MovimentacaoEstoque[]
+  compras        Compra[]
 
   @@index([status])
   @@index([onibus_id])

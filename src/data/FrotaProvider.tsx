@@ -18,6 +18,8 @@ import {
   type ApiOS,
   type ApiPeca,
   type ApiUsuario,
+  type ApiMovimentacao,
+  movimentacaoDaApi,
 } from "../api/conversores";
 import { useAuth } from "../auth/authContext";
 import { FrotaContext, type Db, type FrotaContextType, type Resultado, type TipoAviso } from "./frotaContext";
@@ -138,6 +140,15 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
     [aplicarDetalheOS],
   );
 
+  // estável entre renderizações: as telas usam em useEffect
+  const carregarMovimentacoes = useCallback(
+    (pecaId: number) =>
+      executar(async () =>
+        (await api<ApiMovimentacao[]>("GET", `/pecas/${pecaId}/movimentacoes`)).map(movimentacaoDaApi),
+      ),
+    [],
+  );
+
   const notificar = useCallback(
     (mensagem: string, tipo: TipoAviso = "success") =>
       setAvisos((lista) => [...lista, { id: Date.now() + Math.random(), mensagem, tipo }]),
@@ -175,6 +186,7 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
     notificar,
     recarregar: () => carregar(TODAS),
     carregarDetalhesOS,
+    carregarMovimentacoes,
 
     // ===== Ordens de serviço =====
     criarOS: (dados, observacao) =>
@@ -257,6 +269,13 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
           observacao: observacao || undefined,
         });
         await atualizar(["pecas"]);
+      }),
+
+    registrarCompra: (dados) =>
+      executar(async () => {
+        const compra = await api<{ id: number }>("POST", "/compras", dados);
+        await atualizar(["pecas"]);
+        return compra.id;
       }),
 
     // ===== Usuários =====

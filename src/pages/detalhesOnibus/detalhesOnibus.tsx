@@ -13,6 +13,7 @@ import {
   formatarMoeda,
   formatarStatusOnibus,
 } from "../../utils/formatadores";
+import { formatarTipoVeiculo, fotoDoVeiculo } from "../../utils/veiculos";
 import {
   corNivel,
   custoEmPecas,
@@ -67,6 +68,7 @@ export default function DetalhesOnibus() {
   const osEmAberto = ordensDoOnibus.filter((os) => os.status !== "Fechado").length;
 
   const camposInfo = [
+    { label: "Tipo", value: formatarTipoVeiculo(bus.tipo) },
     { label: "Placa", value: bus.placa },
     { label: "Modelo", value: bus.modelo },
     { label: "Marca", value: bus.marca },
@@ -83,7 +85,7 @@ export default function DetalhesOnibus() {
       if (!resultado.ok) {
         notificar(resultado.motivo, "danger");
       } else {
-        notificar("Ônibus excluído");
+        notificar("Veículo excluído");
         navigate("/onibus");
       }
     } else if (confirmando === "oleo") {
@@ -98,7 +100,9 @@ export default function DetalhesOnibus() {
     <div className="container-fluid px-3 px-md-4 py-4">
       {/* Cabeçalho */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
-        <h1 className="h4 mb-0">Ônibus {bus.placa}</h1>
+        <h1 className="h4 mb-0">
+          {formatarTipoVeiculo(bus.tipo)} {bus.placa}
+        </h1>
         <div className="d-flex flex-wrap gap-2">
           <Button onClick={() => navigate(`/novaOS?onibus=${bus.id}`)}>+ Nova OS</Button>
           {podeGerenciar && (
@@ -119,8 +123,14 @@ export default function DetalhesOnibus() {
 
       {/* Informações principais */}
       <div className="card shadow-sm mb-4">
-        <div className="card-body">
-          <div className="row g-3">
+        <div className="card-body d-flex flex-column flex-md-row gap-4">
+          <img
+            src={fotoDoVeiculo(bus)}
+            alt={`Foto do veículo ${bus.placa}`}
+            className="rounded border object-fit-cover flex-shrink-0 align-self-center align-self-md-start"
+            style={{ width: "220px", maxWidth: "100%", height: "150px" }}
+          />
+          <div className="row g-3 flex-grow-1">
             {camposInfo.map((c) => (
               <Info key={c.label} {...c} />
             ))}

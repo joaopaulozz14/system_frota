@@ -7,7 +7,8 @@ type PecaModalProps = {
   /** Peça a editar; sem ela o formulário cadastra uma nova */
   peca?: PecaType;
   onFechar: () => void;
-  onSalvo?: (id: number) => void;
+  /** Chamado depois de salvar, com o id e a quantidade em estoque da peça */
+  onSalvo?: (id: number, quantidade: number) => void;
 };
 
 type FormPeca = {
@@ -25,11 +26,31 @@ type FormPeca = {
 
 const unidades = ["un", "par", "jogo", "L", "kg", "m"];
 
+/** Categorias de peça aceitas no cadastro */
+const categoriasPeca = [
+  "Arrefecimento",
+  "Carroceria",
+  "Direção",
+  "Elétrica",
+  "Freios",
+  "Iluminação",
+  "Lubrificantes",
+  "Motor",
+  "Sensores",
+  "Suspensão",
+  "Transmissão",
+  "Outros",
+];
+
 /** Formulário de cadastro/edição de peça. Renderize só quando for abrir. */
 function PecaModal({ peca, onFechar, onSalvo }: PecaModalProps) {
   const { pecas, onibus, salvarPeca, notificar } = useFrota();
 
-  const categorias = [...new Set(pecas.map((p) => p.categoria))].sort();
+  // ao editar uma peça antiga com categoria fora da lista, mantém a dela como opção
+  const categorias =
+    peca && !categoriasPeca.includes(peca.categoria)
+      ? [...categoriasPeca, peca.categoria]
+      : categoriasPeca;
   const modelos = [...new Set(onibus.map((b) => b.modelo))].sort();
 
   const {
@@ -53,7 +74,7 @@ function PecaModal({ peca, onFechar, onSalvo }: PecaModalProps) {
     );
     if (!resultado.ok) return notificar(resultado.motivo, "danger");
     notificar(peca ? "Peça atualizada" : "Peça cadastrada");
-    onSalvo?.(resultado.valor);
+    onSalvo?.(resultado.valor, peca ? peca.quantidade : dados.quantidade);
     onFechar();
   };
 
@@ -104,16 +125,17 @@ function PecaModal({ peca, onFechar, onSalvo }: PecaModalProps) {
 
             <Form.Group className="col-12 col-sm-6 col-md-4" controlId="categoria">
               <Form.Label>Categoria</Form.Label>
-              <Form.Control
-                list="lista-categorias"
+              <Form.Select
                 isInvalid={!!errors.categoria}
-                {...register("categoria", { required: "Campo obrigatório" })}
-              />
-              <datalist id="lista-categorias">
+                {...register("categoria", { required: "Escolha uma categoria" })}
+              >
+                <option value="">Selecione</option>
                 {categorias.map((c) => (
-                  <option key={c} value={c} />
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
                 ))}
-              </datalist>
+              </Form.Select>
               <Form.Control.Feedback type="invalid">{errors.categoria?.message}</Form.Control.Feedback>
             </Form.Group>
 

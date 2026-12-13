@@ -1,4 +1,12 @@
-import { BoxArrowInDown, PencilSquare, TrashFill } from "react-bootstrap-icons";
+import { Dropdown } from "react-bootstrap";
+import {
+  BoxArrowInDown,
+  BoxArrowUp,
+  ClockHistory,
+  PencilSquare,
+  ThreeDotsVertical,
+  TrashFill,
+} from "react-bootstrap-icons";
 import { useFrota } from "../data/frotaContext";
 import type { PecaType } from "../types/pecaType";
 import { corStatusPeca, formatarMoeda } from "../utils/formatadores";
@@ -7,14 +15,25 @@ import Paginacao from "./paginacao";
 
 type TablePecasProps = {
   pecas: PecaType[];
+  /** Registrar compra (entrada) — liberado para todos */
+  onComprar: (peca: PecaType) => void;
+  onHistorico: (peca: PecaType) => void;
+  onSaida: (peca: PecaType) => void;
   onEditar: (peca: PecaType) => void;
   onExcluir: (peca: PecaType) => void;
-  onEstoque: (peca: PecaType) => void;
-  /** Sem permissão (perfil MECANICO), a coluna de ações não aparece */
+  /** Sem permissão (perfil MECANICO), saída, edição e exclusão não aparecem */
   podeGerenciar: boolean;
 };
 
-function TablePecas({ pecas, onEditar, onExcluir, onEstoque, podeGerenciar }: TablePecasProps) {
+function TablePecas({
+  pecas,
+  onComprar,
+  onHistorico,
+  onSaida,
+  onEditar,
+  onExcluir,
+  podeGerenciar,
+}: TablePecasProps) {
   const { config } = useFrota();
   const { itens, paginaAtual, totalPaginas, setPagina } = usePaginacao(
     pecas,
@@ -35,21 +54,27 @@ function TablePecas({ pecas, onEditar, onExcluir, onEstoque, podeGerenciar }: Ta
               <th>Valor</th>
               <th>Estoque</th>
               <th>Status</th>
-              {podeGerenciar && <th>Ação</th>}
+              <th>Ações</th>
             </tr>
           </thead>
           <tbody>
             {itens.length === 0 && (
               <tr>
-                <td colSpan={podeGerenciar ? 9 : 8} className="text-muted py-4">
+                <td colSpan={9} className="text-muted py-4">
                   Nenhuma peça encontrada
                 </td>
               </tr>
             )}
             {itens.map((peca) => (
               <tr key={peca.id}>
-                <td className="text-ellipsis text-start" title={peca.nome}>
-                  {peca.nome}
+                <td className="text-ellipsis text-start" title={`${peca.nome} — ver histórico`}>
+                  <button
+                    type="button"
+                    className="btn btn-link p-0 text-start text-decoration-none mw-100 text-truncate"
+                    onClick={() => onHistorico(peca)}
+                  >
+                    {peca.nome}
+                  </button>
                 </td>
                 <td className="text-nowrap" title={peca.codigo}>
                   {peca.codigo}
@@ -76,37 +101,53 @@ function TablePecas({ pecas, onEditar, onExcluir, onEstoque, podeGerenciar }: Ta
                 <td className="status-cell">
                   <span className={`badge ${corStatusPeca(peca.status)}`}>{peca.status}</span>
                 </td>
-                {podeGerenciar && (
-                  <td className="text-nowrap">
+                <td className="text-nowrap">
+                  <div className="d-inline-flex align-items-center gap-1">
                     <button
                       type="button"
-                      className="btn btn-link btn-sm text-secondary p-1"
-                      title="Movimentar estoque"
-                      aria-label={`Movimentar estoque de ${peca.nome}`}
-                      onClick={() => onEstoque(peca)}
+                      className="btn btn-outline-success btn-sm"
+                      title="Registrar compra desta peça"
+                      onClick={() => onComprar(peca)}
                     >
-                      <BoxArrowInDown size={16} />
+                      <BoxArrowInDown size={14} className="me-1" />
+                      Entrada
                     </button>
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm text-secondary p-1 ms-1"
-                      title="Editar"
-                      aria-label={`Editar ${peca.nome}`}
-                      onClick={() => onEditar(peca)}
-                    >
-                      <PencilSquare size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm text-danger p-1 ms-1"
-                      title="Excluir"
-                      aria-label={`Excluir ${peca.nome}`}
-                      onClick={() => onExcluir(peca)}
-                    >
-                      <TrashFill size={15} />
-                    </button>
-                  </td>
-                )}
+                    <Dropdown align="end">
+                      <Dropdown.Toggle
+                        variant="link"
+                        size="sm"
+                        className="text-secondary p-1 no-caret"
+                        aria-label={`Mais ações para ${peca.nome}`}
+                      >
+                        <ThreeDotsVertical size={16} />
+                      </Dropdown.Toggle>
+                      {/* "fixed" para o menu não ficar cortado pela rolagem da tabela */}
+                      <Dropdown.Menu popperConfig={{ strategy: "fixed" }} renderOnMount>
+                        <Dropdown.Item onClick={() => onHistorico(peca)}>
+                          <ClockHistory className="me-2" />
+                          Histórico de estoque
+                        </Dropdown.Item>
+                        {podeGerenciar && (
+                          <>
+                            <Dropdown.Item onClick={() => onSaida(peca)}>
+                              <BoxArrowUp className="me-2" />
+                              Registrar saída / perda
+                            </Dropdown.Item>
+                            <Dropdown.Item onClick={() => onEditar(peca)}>
+                              <PencilSquare className="me-2" />
+                              Editar cadastro
+                            </Dropdown.Item>
+                            <Dropdown.Divider />
+                            <Dropdown.Item className="text-danger" onClick={() => onExcluir(peca)}>
+                              <TrashFill className="me-2" />
+                              Excluir
+                            </Dropdown.Item>
+                          </>
+                        )}
+                      </Dropdown.Menu>
+                    </Dropdown>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>

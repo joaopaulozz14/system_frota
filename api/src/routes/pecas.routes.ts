@@ -135,8 +135,11 @@ pecasRoutes.delete("/:id", exigirPerfil("ADMIN", "GESTOR"), async (req, res) => 
 pecasRoutes.get("/:id/movimentacoes", async (req, res) => {
   const movimentacoes = await prisma.movimentacaoEstoque.findMany({
     where: { peca_id: idParam(req) },
-    include: { usuario: { select: { id: true, nome: true } } },
-    orderBy: { data: "desc" },
+    include: {
+      usuario: { select: { id: true, nome: true } },
+      compra: { select: { id: true, nota_fiscal: true, fornecedor: true } },
+    },
+    orderBy: [{ data: "desc" }, { id: "desc" }],
     take: 100,
   });
   res.json(movimentacoes);

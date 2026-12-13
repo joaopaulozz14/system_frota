@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Spinner } from "react-bootstrap";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import photo from "../../assets/onibusfoto.jpeg";
 import {
   FaCheck,
   FaPencilAlt,
@@ -13,6 +12,7 @@ import {
 import ConfirmarModal from "../../components/confirmarModal";
 import { useFrota } from "../../data/frotaContext";
 import { useAuth } from "../../auth/authContext";
+import { formatarTipoVeiculo, fotoDoVeiculo } from "../../utils/veiculos";
 import {
   corStatusOS,
   formatarData,
@@ -351,10 +351,10 @@ function ConteudoDetalhesOS({ id }: { id: number }) {
 
         <div className="col-12 col-lg-4 d-flex flex-column gap-4">
           <div className="bg-white p-3 p-md-4 border rounded shadow-sm text-center">
-            <p className="fw-bold">Ônibus</p>
+            <p className="fw-bold">{bus ? formatarTipoVeiculo(bus.tipo) : "Veículo"}</p>
             <img
-              src={photo}
-              alt={`Ônibus ${bus?.placa ?? ""}`}
+              src={fotoDoVeiculo(bus)}
+              alt={`Foto do veículo ${bus?.placa ?? ""}`}
               className="img-fluid rounded mb-2"
             />
             <p className="mb-0">

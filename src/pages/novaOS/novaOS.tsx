@@ -3,6 +3,7 @@ import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { TrashFill } from "react-bootstrap-icons";
 import PecaModal from "../../components/pecaModal";
+import CompraModal from "../../components/compraModal";
 import { useFrota } from "../../data/frotaContext";
 import { useAuth } from "../../auth/authContext";
 import { formatarData, formatarKm, hoje } from "../../utils/formatadores";
@@ -32,6 +33,8 @@ export default function NovaOS() {
   const editando = !!id;
 
   const [catalogando, setCatalogando] = useState(false);
+  // null = fechado; peca vazia = compra sem peça escolhida
+  const [comprando, setComprando] = useState<{ pecaId?: number } | null>(null);
   const [pecaParaAdicionar, setPecaParaAdicionar] = useState("");
 
   const onibusInicial = searchParams.get("onibus") ?? "";
@@ -43,6 +46,7 @@ export default function NovaOS() {
     control,
     reset,
     setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<NovaOSFormData>({
     defaultValues: osEditando
@@ -90,21 +94,28 @@ export default function NovaOS() {
     return estoque + jaNaOS;
   };
 
-  const adicionarPeca = (pecaId: number) => {
-    if (!pecaId) return;
-    if (disponivel(pecaId) <= 0) {
-      notificar("Esta peça está sem estoque. Registre uma entrada na Lista de Peças.", "warning");
-      return;
-    }
-    const indice = pecasSelecionadas.findIndex((p) => p.peca_id === pecaId);
+  /** Coloca a peça na OS, ou soma à quantidade se ela já estiver lá */
+  const somarPeca = (pecaId: number, quantidade: number) => {
+    const atuais = getValues("pecas");
+    const indice = atuais.findIndex((p) => p.peca_id === pecaId);
     if (indice >= 0) {
-      setValue(`pecas.${indice}.quantidade`, pecasSelecionadas[indice].quantidade + 1, {
+      setValue(`pecas.${indice}.quantidade`, atuais[indice].quantidade + quantidade, {
         shouldValidate: true,
       });
     } else {
-      append({ peca_id: pecaId, quantidade: 1 });
+      append({ peca_id: pecaId, quantidade });
     }
+  };
+
+  const adicionarPeca = (pecaId: number) => {
+    if (!pecaId) return;
     setPecaParaAdicionar("");
+    // sem estoque: abre a compra já com a peça; ao salvar, ela entra na OS
+    if (disponivel(pecaId) <= 0) {
+      setComprando({ pecaId });
+      return;
+    }
+    somarPeca(pecaId, 1);
   };
 
   const onSubmit = async (data: NovaOSFormData) => {
@@ -220,16 +231,25 @@ export default function NovaOS() {
         <div className="pecas-section mb-4">
           <div className="pecas-header">
             <h6 className="mb-0">Peças Utilizadas</h6>
-            {/* cadastrar peças é para ADMIN e GESTOR */}
-            {podeGerenciar && (
+            <div className="d-flex flex-wrap gap-3">
               <button
                 type="button"
                 className="btn btn-sm btn-link px-0"
-                onClick={() => setCatalogando(true)}
+                onClick={() => setComprando({})}
               >
-                + Catalogar nova peça
+                + Registrar compra
               </button>
-            )}
+              {/* cadastrar peças é para ADMIN e GESTOR */}
+              {podeGerenciar && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-link px-0"
+                  onClick={() => setCatalogando(true)}
+                >
+                  + Catalogar nova peça
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="d-flex flex-column flex-sm-row gap-2 mb-3">
@@ -241,8 +261,11 @@ export default function NovaOS() {
             >
               <option value="">Escolha uma peça para adicionar</option>
               {pecasDisponiveis.map((p) => (
-                <option key={p.id} value={p.id} disabled={disponivel(p.id) <= 0}>
-                  {p.nome} ({p.codigo}) — {disponivel(p.id)} {p.unidade} disponível
+                <option key={p.id} value={p.id}>
+                  {p.nome} ({p.codigo}) —{" "}
+                  {disponivel(p.id) > 0
+                    ? `${disponivel(p.id)} ${p.unidade} disponível`
+                    : "sem estoque · registrar compra"}
                 </option>
               ))}
             </select>
@@ -252,7 +275,9 @@ export default function NovaOS() {
               disabled={!pecaParaAdicionar}
               onClick={() => adicionarPeca(Number(pecaParaAdicionar))}
             >
-              Adicionar
+              {pecaParaAdicionar && disponivel(Number(pecaParaAdicionar)) <= 0
+                ? "Comprar e adicionar"
+                : "Adicionar"}
             </button>
           </div>
 
@@ -349,7 +374,25 @@ export default function NovaOS() {
       {catalogando && (
         <PecaModal
           onFechar={() => setCatalogando(false)}
-          onSalvo={(pecaId) => setPecaParaAdicionar(String(pecaId))}
+          onSalvo={(pecaId, quantidade) => {
+            // a peça recém-catalogada já entra na OS (se houver estoque dela)
+            if (quantidade > 0) somarPeca(pecaId, 1);
+            else
+              notificar(
+                "Peça catalogada sem estoque. Use “Registrar compra” para colocá-la na OS.",
+                "warning",
+              );
+          }}
+        />
+      )}
+
+      {comprando && (
+        <CompraModal
+          pecaInicial={comprando.pecaId}
+          paraOS={osEditando?.id ?? "nova"}
+          onFechar={() => setComprando(null)}
+          // tudo o que foi comprado já entra na OS, na quantidade comprada
+          onSalvo={(itens) => itens.forEach((i) => somarPeca(i.peca_id, i.quantidade))}
         />
       )}
     </div>
