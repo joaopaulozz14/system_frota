@@ -9,6 +9,7 @@ import type { Prisma } from "../generated/prisma/client.js";
 export const ordensRoutes = Router();
 
 const statusOS = z.enum(["ABERTO", "EM_ANDAMENTO", "FECHADO"]);
+const tipoManutencao = z.enum(["PREVENTIVA", "PREDITIVA", "CORRETIVA"]);
 
 const itensSchema = z
   .array(
@@ -27,8 +28,13 @@ const osSchema = z.object({
   onibus_id: z.number().int().positive(),
   km_registrado: z.number().int().min(0),
   descricao: z.string().trim().min(1, "Informe a descrição").max(255),
+  tipo_manutencao: tipoManutencao.default("CORRETIVA"),
+  /** Ao finalizar a OS, registra a troca de óleo no veículo com o km da OS */
+  troca_oleo: z.boolean().default(false),
   pecas: itensSchema,
 });
+
+const nomesTipo = { PREVENTIVA: "preventiva", PREDITIVA: "preditiva", CORRETIVA: "corretiva" };
 
 /** Tudo o que a tela de detalhes da OS precisa */
 const detalhesOS = {
@@ -79,18 +85,20 @@ async function atualizarKmOnibus(tx: Prisma.TransactionClient, onibus_id: number
 
 const filtrosSchema = z.object({
   status: statusOS.optional(),
+  tipo_manutencao: tipoManutencao.optional(),
   onibus_id: z.coerce.number().int().positive().optional(),
   busca: textoBusca,
 });
 
 /** GET /api/ordens?status=&onibus_id=&busca=   (busca: nº da OS, descrição ou placa) */
 ordensRoutes.get("/", async (req, res) => {
-  const { status, onibus_id, busca } = filtrosSchema.parse(req.query);
+  const { status, tipo_manutencao, onibus_id, busca } = filtrosSchema.parse(req.query);
   const numero = busca && /^#?\d+$/.test(busca) ? Number(busca.replace("#", "")) : undefined;
 
   const ordens = await prisma.ordemServico.findMany({
     where: {
       status,
+      tipo_manutencao,
       onibus_id,
       ...(busca
         ? {
@@ -138,12 +146,17 @@ ordensRoutes.post("/", async (req, res) => {
         onibus_id: dados.onibus_id,
         km_registrado: dados.km_registrado,
         descricao: dados.descricao,
+        tipo_manutencao: dados.tipo_manutencao,
+        troca_oleo: dados.troca_oleo,
         autor_abertura_id: usuario.id,
         pecas: { create: dados.pecas },
         observacoes: observacao ? { create: { texto: observacao, usuario_id: usuario.id } } : undefined,
         historico: {
           create: [
-            { acao: "OS criada", usuario_id: usuario.id },
+            {
+              acao: `OS de manutenção ${nomesTipo[dados.tipo_manutencao]} criada${dados.troca_oleo ? " (com troca de óleo)" : ""}`,
+              usuario_id: usuario.id,
+            },
             ...(dados.pecas.length
               ? [{ acao: "Peças adicionadas na OS", usuario_id: usuario.id }]
               : []),
@@ -183,6 +196,8 @@ ordensRoutes.put("/:id", async (req, res) => {
         onibus_id: dados.onibus_id,
         km_registrado: dados.km_registrado,
         descricao: dados.descricao,
+        tipo_manutencao: dados.tipo_manutencao,
+        troca_oleo: dados.troca_oleo,
         pecas: { create: dados.pecas },
         historico: { create: { acao: "OS editada", usuario_id: usuario.id } },
       },
@@ -199,24 +214,50 @@ ordensRoutes.patch("/:id/status", async (req, res) => {
   const { status } = z.object({ status: statusOS }).parse(req.body);
   const usuario = usuarioLogado(req);
 
-  const atual = await prisma.ordemServico.findUnique({ where: { id }, select: { status: true } });
-  if (!atual) throw new HttpError(404, "OS não encontrada");
-  if (atual.status === status) throw new HttpError(400, "A OS já está com esse status");
+  await prisma.$transaction(async (tx) => {
+    const atual = await tx.ordemServico.findUnique({
+      where: { id },
+      select: { status: true, troca_oleo: true, onibus_id: true, km_registrado: true },
+    });
+    if (!atual) throw new HttpError(404, "OS não encontrada");
+    if (atual.status === status) throw new HttpError(400, "A OS já está com esse status");
 
-  const acao =
-    status === "FECHADO"
-      ? "OS finalizada"
-      : status === "EM_ANDAMENTO"
-        ? "Execução iniciada"
-        : "OS reaberta";
+    const acao =
+      status === "FECHADO"
+        ? "OS finalizada"
+        : status === "EM_ANDAMENTO"
+          ? "Execução iniciada"
+          : "OS reaberta";
+    const historico = [{ acao, usuario_id: usuario.id }];
 
-  await prisma.ordemServico.update({
-    where: { id },
-    data: {
-      status,
-      data_fechamento: status === "FECHADO" ? new Date() : null,
-      historico: { create: { acao, usuario_id: usuario.id } },
-    },
+    // troca de óleo: ao finalizar, o km da OS vira o da última troca (se for mais recente)
+    if (status === "FECHADO" && atual.troca_oleo) {
+      const { count } = await tx.onibus.updateMany({
+        where: {
+          id: atual.onibus_id,
+          OR: [
+            { km_ultima_troca_oleo: null },
+            { km_ultima_troca_oleo: { lt: atual.km_registrado } },
+          ],
+        },
+        data: { km_ultima_troca_oleo: atual.km_registrado },
+      });
+      historico.push({
+        acao: count
+          ? `Troca de óleo registrada no veículo (${atual.km_registrado.toLocaleString("pt-BR")} km)`
+          : "Troca de óleo não registrada: o veículo já tem uma troca mais recente",
+        usuario_id: usuario.id,
+      });
+    }
+
+    await tx.ordemServico.update({
+      where: { id },
+      data: {
+        status,
+        data_fechamento: status === "FECHADO" ? new Date() : null,
+        historico: { create: historico },
+      },
+    });
   });
   res.json(await buscarOS(id));
 });

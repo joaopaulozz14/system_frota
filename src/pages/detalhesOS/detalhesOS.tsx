@@ -15,6 +15,8 @@ import { useAuth } from "../../auth/authContext";
 import { formatarTipoVeiculo, fotoDoVeiculo } from "../../utils/veiculos";
 import {
   corStatusOS,
+  corTipoManutencao,
+  formatarTipoManutencao,
   formatarData,
   formatarKm,
   formatarMoeda,
@@ -253,6 +255,22 @@ function ConteudoDetalhesOS({ id }: { id: number }) {
                 <div className="text-muted small">Custo em peças</div>
                 <div className="fw-semibold">{formatarMoeda(custoTotal)}</div>
               </div>
+              <div className="col-6 col-md-4">
+                <div className="text-muted small">Tipo de manutenção</div>
+                <span className={`badge ${corTipoManutencao(os.tipo_manutencao)}`}>
+                  {formatarTipoManutencao(os.tipo_manutencao)}
+                </span>
+              </div>
+              <div className="col-6 col-md-8">
+                <div className="text-muted small">Troca de óleo</div>
+                <div className="fw-semibold">
+                  {!os.troca_oleo
+                    ? "Não"
+                    : os.status === "Fechado"
+                      ? `Sim — registrada no veículo (${formatarKm(os.km_registrado)})`
+                      : "Sim — será registrada no veículo ao finalizar a OS"}
+                </div>
+              </div>
             </div>
             <p className="mt-3 mb-0">{os.descricao}</p>
           </div>
@@ -390,7 +408,13 @@ function ConteudoDetalhesOS({ id }: { id: number }) {
       <ConfirmarModal
         show={!!acao}
         titulo={acao ? confirmacoes[acao].titulo : ""}
-        mensagem={acao ? confirmacoes[acao].mensagem : ""}
+        mensagem={
+          !acao
+            ? ""
+            : acao === "finalizar" && os.troca_oleo
+              ? `${confirmacoes.finalizar.mensagem} A troca de óleo será registrada no veículo com ${formatarKm(os.km_registrado)}.`
+              : confirmacoes[acao].mensagem
+        }
         textoConfirmar={acao ? confirmacoes[acao].botao : ""}
         variante={acao ? confirmacoes[acao].variante : "danger"}
         onConfirmar={executarAcao}

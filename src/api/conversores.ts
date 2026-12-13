@@ -10,6 +10,13 @@ import type { HistoricoOS } from "../types/historicoOS";
 import type { PerfilUsuario, UsuarioType } from "../types/usuarioType";
 import type { ConfigType } from "../types/configType";
 import type { MovimentacaoType, TipoMovimentacao } from "../types/movimentacaoType";
+import type {
+  DadosNotaFiscal,
+  NotaFiscalDetalhada,
+  NotaFiscalType,
+  SituacaoNota,
+} from "../types/notaFiscalType";
+import type { TipoManutencao } from "../types/ordemServicoType";
 
 // ===================== Tipos da API =====================
 
@@ -59,6 +66,8 @@ export type ApiOS = {
   onibus_id: number;
   descricao: string;
   status: ApiStatusOS;
+  tipo_manutencao: "PREVENTIVA" | "PREDITIVA" | "CORRETIVA";
+  troca_oleo: boolean;
   km_registrado: number;
   data_abertura: string;
   data_fechamento: string | null;
@@ -200,6 +209,8 @@ export function osDaApi(os: ApiOS): OrdemServicoType {
     onibus_id: os.onibus_id,
     descricao: os.descricao,
     status: statusOS[os.status],
+    tipo_manutencao: os.tipo_manutencao.toLowerCase() as TipoManutencao,
+    troca_oleo: os.troca_oleo,
     km_registrado: os.km_registrado,
     data_abertura: dataLocal(os.data_abertura),
     data_fechamento: os.data_fechamento ? dataLocal(os.data_fechamento) : null,
@@ -211,6 +222,10 @@ export function osDaApi(os: ApiOS): OrdemServicoType {
       autor: o.usuario.nome,
     })),
   };
+}
+
+export function osParaApi<T extends { tipo_manutencao: TipoManutencao }>(dados: T) {
+  return { ...dados, tipo_manutencao: dados.tipo_manutencao.toUpperCase() };
 }
 
 export function historicoDaApi(os: ApiOS): HistoricoOS[] {
@@ -233,7 +248,11 @@ export type ApiMovimentacao = {
   data: string;
   os_id: number | null;
   usuario: { id: number; nome: string };
-  compra: { id: number; nota_fiscal: string | null; fornecedor: string | null } | null;
+  compra: {
+    id: number;
+    fornecedor: string | null;
+    nota_fiscal: { id: number; numero: string; fornecedor: string } | null;
+  } | null;
 };
 
 export function movimentacaoDaApi(m: ApiMovimentacao): MovimentacaoType {
@@ -249,10 +268,92 @@ export function movimentacaoDaApi(m: ApiMovimentacao): MovimentacaoType {
     compra: m.compra
       ? {
           id: m.compra.id,
-          nota_fiscal: m.compra.nota_fiscal ?? undefined,
           fornecedor: m.compra.fornecedor ?? undefined,
+          nota_fiscal: m.compra.nota_fiscal ?? undefined,
         }
       : undefined,
+  };
+}
+
+// ===================== Notas fiscais =====================
+
+export type ApiNotaFiscal = {
+  id: number;
+  numero: string;
+  serie: string | null;
+  chave_acesso: string | null;
+  fornecedor: string;
+  cnpj_fornecedor: string | null;
+  data_emissao: string;
+  valor_total: number;
+  observacao: string | null;
+  valor_lancado: number;
+  qtd_itens: number;
+  situacao: "SEM_ITENS" | "CONFERIDA" | "DIVERGENTE";
+  /** Só nos detalhes */
+  usuario?: { nome: string };
+  compras?: {
+    id: number;
+    data: string;
+    os_id: number | null;
+    usuario: { nome: string };
+    itens: {
+      id: number;
+      quantidade: number;
+      valor_unitario: number | null;
+      subtotal: number;
+      peca: { id: number; nome: string; codigo: string; unidade: string };
+    }[];
+  }[];
+};
+
+export function notaDaApi(n: ApiNotaFiscal): NotaFiscalType {
+  return {
+    id: n.id,
+    numero: n.numero,
+    serie: n.serie ?? undefined,
+    chave_acesso: n.chave_acesso ?? undefined,
+    fornecedor: n.fornecedor,
+    cnpj_fornecedor: n.cnpj_fornecedor ?? undefined,
+    data_emissao: n.data_emissao.slice(0, 10),
+    valor_total: n.valor_total,
+    observacao: n.observacao ?? undefined,
+    valor_lancado: n.valor_lancado,
+    qtd_itens: n.qtd_itens,
+    situacao: n.situacao.toLowerCase() as SituacaoNota,
+  };
+}
+
+export function notaDetalhadaDaApi(n: ApiNotaFiscal): NotaFiscalDetalhada {
+  return {
+    ...notaDaApi(n),
+    cadastrada_por: n.usuario?.nome ?? "",
+    itens: (n.compras ?? []).flatMap((c) =>
+      c.itens.map((i) => ({
+        id: i.id,
+        compra_id: c.id,
+        peca: i.peca,
+        quantidade: i.quantidade,
+        valor_unitario: i.valor_unitario ?? undefined,
+        subtotal: i.subtotal,
+        os_id: c.os_id ?? undefined,
+        data: dataHoraLocal(c.data),
+        usuario: c.usuario.nome,
+      })),
+    ),
+  };
+}
+
+export function notaParaApi(n: DadosNotaFiscal) {
+  return {
+    numero: n.numero,
+    serie: n.serie || undefined,
+    chave_acesso: n.chave_acesso || undefined,
+    fornecedor: n.fornecedor,
+    cnpj_fornecedor: n.cnpj_fornecedor || undefined,
+    data_emissao: n.data_emissao,
+    valor_total: n.valor_total,
+    observacao: n.observacao || undefined,
   };
 }
 

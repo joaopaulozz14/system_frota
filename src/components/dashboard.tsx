@@ -11,12 +11,14 @@ type DashboardProps = {
 function tituloDaPagina(caminho: string) {
   if (caminho === "/") return "Dashboard";
   if (caminho === "/onibus") return "Veículos";
-  if (caminho.startsWith("/onibus/")) return "Detalhes do ônibus";
+  if (caminho.startsWith("/onibus/")) return "Detalhes do veículo";
   if (caminho === "/os") return "Ordens de serviço";
   if (caminho.endsWith("/editar")) return "Editar OS";
   if (caminho.startsWith("/os/")) return "Detalhes da OS";
   if (caminho === "/novaOS") return "Nova OS";
   if (caminho === "/pecas") return "Lista de peças";
+  if (caminho === "/notas-fiscais") return "Notas fiscais";
+  if (caminho.startsWith("/notas-fiscais/")) return "Detalhes da nota fiscal";
   if (caminho === "/usuarios") return "Usuários";
   if (caminho === "/sistema") return "Sistema";
   return "";

@@ -8,6 +8,7 @@ import {
   People,
   Truck,
   Paperclip,
+  Receipt,
   Tools,
 } from "react-bootstrap-icons";
 import { NavLink } from "react-router-dom";
@@ -26,6 +27,7 @@ const linksPrincipais = [
   { to: "/onibus", label: "Veículos", icone: <Truck /> },
   { to: "/os", label: "OS", icone: <Paperclip /> },
   { to: "/pecas", label: "Lista de Peças", icone: <Tools /> },
+  { to: "/notas-fiscais", label: "Notas Fiscais", icone: <Receipt /> },
 ];
 
 const linksConfiguracoes = [

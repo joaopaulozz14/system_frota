@@ -37,6 +37,8 @@ erDiagram
         int autor_abertura_id FK
         varchar descricao
         enum status "ABERTO | EM_ANDAMENTO | FECHADO"
+        enum tipo_manutencao "PREVENTIVA | PREDITIVA | CORRETIVA"
+        boolean troca_oleo "ao finalizar, atualiza o veiculo"
         int km_registrado
         datetime data_abertura
         datetime data_fechamento "nulo enquanto aberta"
@@ -85,11 +87,25 @@ erDiagram
     COMPRA {
         int id PK
         int usuario_id FK
+        int nota_fiscal_id FK "opcional: ha compras sem nota"
         int os_id FK "opcional: compra feita para uma OS"
-        varchar nota_fiscal
-        varchar fornecedor
+        varchar fornecedor "so quando nao ha nota"
         varchar observacao
         datetime data
+    }
+
+    NOTA_FISCAL {
+        int id PK
+        varchar numero
+        varchar serie
+        char chave_acesso UK "44 digitos"
+        varchar fornecedor
+        varchar cnpj_fornecedor
+        date data_emissao
+        decimal valor_total
+        varchar observacao
+        int usuario_id FK
+        datetime criado_em
     }
 
     OBSERVACAO {
@@ -129,6 +145,8 @@ erDiagram
     USUARIO ||--o{ MOVIMENTACAO_ESTOQUE : registra
     ORDEM_SERVICO |o--o{ MOVIMENTACAO_ESTOQUE : origina
     COMPRA |o--o{ MOVIMENTACAO_ESTOQUE : "traz (entradas)"
+    NOTA_FISCAL |o--o{ COMPRA : "lancada por"
+    USUARIO ||--o{ NOTA_FISCAL : cadastra
     USUARIO ||--o{ COMPRA : registra
     ORDEM_SERVICO |o--o{ COMPRA : "motiva"
 ```
@@ -144,6 +162,8 @@ erDiagram
 | `PECA` | + `categoria`, `descricao`, `unidade`, `quantidade`, `estoque_minimo`; **`status` saiu** | O status (Em estoque / Baixo / Esgotado) é calculado pela quantidade, então não pode ficar desatualizado. |
 | `PECA_APLICACAO` | **nova** | Em quais modelos de ônibus a peça serve. |
 | `MOVIMENTACAO_ESTOQUE` | **nova** | Toda entrada e saída de peça fica registrada: quem, quando, quanto e em qual OS. |
+| `NOTA_FISCAL` | **nova** (campos de demonstração) | Lista de notas de compra; compara o valor da nota com o que já entrou no estoque. |
+| `ORDEM_SERVICO` | + `tipo_manutencao`, `troca_oleo` | Classificar a OS (preventiva, preditiva, corretiva) e registrar a troca de óleo no veículo ao finalizar. |
 | `COMPRA` | **nova** | Uma nota fiscal pode trazer várias peças. Cada peça vira uma entrada em `MOVIMENTACAO_ESTOQUE` com o preço pago. |
 | `OBSERVACAO`, `HISTORICO_OS` | `autor` (texto) → `usuario_id`; ganharam `id` e `os_id` | Ligação real com o usuário e com a OS. |
 | `CONFIGURACAO` | **nova** | Intervalo de troca de óleo, antecedência dos avisos, nome da organização. |

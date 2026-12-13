@@ -10,6 +10,7 @@ import { pecasRoutes } from "./routes/pecas.routes.js";
 import { ordensRoutes } from "./routes/ordens.routes.js";
 import { configRoutes } from "./routes/config.routes.js";
 import { comprasRoutes } from "./routes/compras.routes.js";
+import { notasRoutes } from "./routes/notas.routes.js";
 import { PASTA_UPLOADS } from "./services/fotos.js";
 
 export const app = express();
@@ -35,6 +36,7 @@ app.use("/api/onibus", autenticar, onibusRoutes);
 app.use("/api/pecas", autenticar, pecasRoutes);
 app.use("/api/ordens", autenticar, ordensRoutes);
 app.use("/api/compras", autenticar, comprasRoutes);
+app.use("/api/notas-fiscais", autenticar, notasRoutes);
 app.use("/api/config", autenticar, configRoutes);
 
 app.use((_req, res) => {

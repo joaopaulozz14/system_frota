@@ -7,9 +7,10 @@ Sistema de gestão da frota de ônibus da Prefeitura de Corumbá. Ele controla o
 - **Login** com três perfis de acesso: Administrador, Gestor e Mecânico.
 - **Dashboard** com resumo da frota, alertas de estoque baixo e de troca de óleo vencida.
 - **Veículos**: ônibus, trator, marruá, van, caminhão, veículo leve e caminhonete, com foto opcional, status, quilometragem e histórico de OS.
-- **Ordens de serviço**: abertura, edição, mudança de status, peças usadas, observações e histórico de alterações.
+- **Ordens de serviço**: manutenção preventiva, preditiva ou corretiva; abertura, edição, mudança de status, peças usadas, observações e histórico. A troca de óleo é marcada na OS e registrada no veículo automaticamente ao finalizar.
 - **Peças**: catálogo com categorias fixas, estoque mínimo e histórico de cada peça (compras, saídas e usos em OS). A baixa no estoque é automática quando uma OS usa peças.
 - **Compras**: entrada de várias peças de uma nota fiscal de uma vez, com fornecedor e preço pago. Também dá para registrar a compra direto na OS, quando a peça foi comprada para ela.
+- **Notas fiscais**: lista das notas de compra, com a comparação entre o valor da nota e o que já entrou no estoque (campos ainda em versão de demonstração).
 - **Usuários** e **configurações do sistema**, só para o perfil Administrador.
 - Pesquisa rápida (Ctrl+K) e layout responsivo; o menu lateral vira um botão em telas pequenas.
 

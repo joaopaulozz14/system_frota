@@ -90,10 +90,12 @@ Todas começam com `/api`.
 | GET/POST | `/pecas` | Listar (`?busca=&categoria=&status=`) / criar (`quantidade_inicial`) |
 | GET/PUT/DELETE | `/pecas/:id` | Ver / editar cadastro / excluir |
 | GET/POST | `/pecas/:id/movimentacoes` | Histórico (com compra e OS) / entrada ou saída `{ tipo, quantidade, observacao? }` |
-| POST | `/compras` | Compra de uma ou várias peças `{ nota_fiscal?, fornecedor?, observacao?, os_id?, atualizar_valor, itens: [{ peca_id, quantidade, valor_unitario? }] }`. Liberado para todos os perfis. |
-| GET/POST | `/ordens` | Listar (`?status=&onibus_id=&busca=`) / criar |
+| POST | `/compras` | Compra de uma ou várias peças `{ nota_fiscal_id? \| nota_fiscal?: {...}, fornecedor?, observacao?, os_id?, atualizar_valor, itens: [{ peca_id, quantidade, valor_unitario? }] }`. Liberado para todos os perfis. |
+| GET/POST | `/notas-fiscais` | Listar (`?busca=`, com valor lançado e situação) / cadastrar (todos os perfis) |
+| GET/PUT/DELETE | `/notas-fiscais/:id` | Detalhes com itens lançados / editar / excluir (só sem itens) — editar e excluir: ADMIN e GESTOR |
+| GET/POST | `/ordens` | Listar (`?status=&tipo_manutencao=&onibus_id=&busca=`) / criar `{ ..., tipo_manutencao, troca_oleo }` |
 | GET/PUT/DELETE | `/ordens/:id` | Detalhes completos / editar / excluir (devolve as peças ao estoque) |
-| PATCH | `/ordens/:id/status` | `{ status: ABERTO \| EM_ANDAMENTO \| FECHADO }` |
+| PATCH | `/ordens/:id/status` | `{ status: ABERTO \| EM_ANDAMENTO \| FECHADO }`. Ao finalizar uma OS com `troca_oleo`, o km dela vira o km da última troca de óleo do veículo. |
 | POST | `/ordens/:id/observacoes` | `{ texto }` |
 | GET/PUT | `/config` | Ver / alterar configurações |
 

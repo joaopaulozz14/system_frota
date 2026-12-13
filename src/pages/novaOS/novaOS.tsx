@@ -6,20 +6,24 @@ import PecaModal from "../../components/pecaModal";
 import CompraModal from "../../components/compraModal";
 import { useFrota } from "../../data/frotaContext";
 import { useAuth } from "../../auth/authContext";
-import { formatarData, formatarKm, hoje } from "../../utils/formatadores";
+import { formatarData, formatarKm, hoje, tiposManutencao } from "../../utils/formatadores";
+import type { TipoManutencao } from "../../types/ordemServicoType";
 import "./novaOS.css";
 
 interface NovaOSFormData {
   onibus: string;
   km: number;
   descricao: string;
+  tipo_manutencao: TipoManutencao;
+  troca_oleo: boolean;
   pecas: { peca_id: number; quantidade: number }[];
   observacao: string;
 }
 
 /**
  * Formulário de OS.
- * - /novaOS              → cria (aceita ?onibus=ID para já vir com o ônibus escolhido)
+ * - /novaOS              → cria. Aceita ?onibus=ID, ?tipo=preventiva|preditiva|corretiva
+ *                          e ?oleo=1 (já marca a troca de óleo)
  * - /os/:id/editar       → edita uma OS existente
  */
 export default function NovaOS() {
@@ -39,6 +43,9 @@ export default function NovaOS() {
 
   const onibusInicial = searchParams.get("onibus") ?? "";
   const kmInicial = onibus.find((b) => String(b.id) === onibusInicial)?.km_atual;
+  const tipoInicial =
+    tiposManutencao.find((t) => t.valor === searchParams.get("tipo"))?.valor ?? "corretiva";
+  const oleoInicial = searchParams.get("oleo") === "1";
 
   const {
     register,
@@ -54,15 +61,28 @@ export default function NovaOS() {
           onibus: String(osEditando.onibus_id),
           km: osEditando.km_registrado,
           descricao: osEditando.descricao,
+          tipo_manutencao: osEditando.tipo_manutencao,
+          troca_oleo: osEditando.troca_oleo,
           pecas: osEditando.pecas.map((p) => ({ ...p })),
           observacao: "",
         }
-      : { onibus: onibusInicial, km: kmInicial, descricao: "", pecas: [], observacao: "" },
+      : {
+          onibus: onibusInicial,
+          km: kmInicial,
+          descricao: oleoInicial ? "Troca de óleo" : "",
+          tipo_manutencao: tipoInicial,
+          troca_oleo: oleoInicial,
+          pecas: [],
+          observacao: "",
+        },
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: "pecas" });
   const pecasSelecionadas = useWatch({ control, name: "pecas" });
   const onibusSelecionado = useWatch({ control, name: "onibus" });
+  const tipoSelecionado = useWatch({ control, name: "tipo_manutencao" });
+  const trocaOleo = useWatch({ control, name: "troca_oleo" });
+  const kmDigitado = useWatch({ control, name: "km" });
   const busSelecionado = onibus.find((b) => b.id === Number(onibusSelecionado));
 
   if (editando && !osEditando) {
@@ -123,6 +143,8 @@ export default function NovaOS() {
       onibus_id: Number(data.onibus),
       km_registrado: data.km,
       descricao: data.descricao.trim(),
+      tipo_manutencao: data.tipo_manutencao,
+      troca_oleo: data.troca_oleo,
       pecas: data.pecas,
     };
 
@@ -224,6 +246,44 @@ export default function NovaOS() {
               })}
             />
             {errors.descricao && <div className="invalid-feedback">Campo obrigatório</div>}
+          </div>
+
+          <div className="col-12 col-md-5 col-lg-3">
+            <label htmlFor="tipo_manutencao" className="form-label">
+              Tipo de manutenção
+            </label>
+            <select id="tipo_manutencao" className="form-select" {...register("tipo_manutencao")}>
+              {tiposManutencao.map((t) => (
+                <option key={t.valor} value={t.valor}>
+                  {t.rotulo}
+                </option>
+              ))}
+            </select>
+            <div className="form-text">
+              {tiposManutencao.find((t) => t.valor === tipoSelecionado)?.ajuda}
+            </div>
+          </div>
+
+          <div className="col-12 col-md-7 col-lg-9">
+            <span className="form-label d-block">Serviços</span>
+            <div className="form-check mt-2">
+              <input
+                id="troca_oleo"
+                type="checkbox"
+                className="form-check-input"
+                {...register("troca_oleo")}
+              />
+              <label htmlFor="troca_oleo" className="form-check-label">
+                Troca de óleo
+              </label>
+            </div>
+            <div className="form-text">
+              {trocaOleo
+                ? `Ao finalizar a OS, ${formatarKm(Number.isNaN(kmDigitado) ? undefined : kmDigitado)} passa a ser o km da última troca de óleo do veículo.`
+                : "Marque se o óleo for trocado nesta OS: o veículo é atualizado sozinho ao finalizar."}
+              {busSelecionado?.km_ultima_troca_oleo != null &&
+                ` Última troca registrada: ${formatarKm(busSelecionado.km_ultima_troca_oleo)}.`}
+            </div>
           </div>
         </div>
 

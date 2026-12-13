@@ -72,6 +72,7 @@ usuariosRoutes.delete("/:id", async (req, res) => {
           historico: true,
           movimentacoes: true,
           compras: true,
+          notas_fiscais: true,
         },
       },
     },

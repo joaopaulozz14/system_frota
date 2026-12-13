@@ -1,7 +1,13 @@
 import { useNavigate } from "react-router-dom";
 import { useFrota } from "../data/frotaContext";
 import type { OrdemServicoType } from "../types/ordemServicoType";
-import { corStatusOS, formatarData, formatarKm } from "../utils/formatadores";
+import {
+  corStatusOS,
+  corTipoManutencao,
+  formatarData,
+  formatarKm,
+  formatarTipoManutencao,
+} from "../utils/formatadores";
 import { usePaginacao } from "../utils/usePaginacao";
 import Paginacao from "./paginacao";
 
@@ -22,6 +28,7 @@ function TableOS({ ordens }: { ordens: OrdemServicoType[] }) {
               <th>ID</th>
               <th>Ônibus</th>
               <th>Descrição</th>
+              <th>Tipo</th>
               <th>Peças</th>
               <th>Status</th>
               <th>KM</th>
@@ -32,7 +39,7 @@ function TableOS({ ordens }: { ordens: OrdemServicoType[] }) {
           <tbody>
             {itens.length === 0 && (
               <tr>
-                <td colSpan={8} className="text-muted py-4">
+                <td colSpan={9} className="text-muted py-4">
                   Nenhuma OS encontrada
                 </td>
               </tr>
@@ -49,6 +56,16 @@ function TableOS({ ordens }: { ordens: OrdemServicoType[] }) {
                   <td className="text-nowrap">{bus?.placa ?? "-"}</td>
                   <td className="text-ellipsis text-start" title={os.descricao}>
                     {os.descricao}
+                  </td>
+                  <td className="text-nowrap">
+                    <span className={`badge ${corTipoManutencao(os.tipo_manutencao)}`}>
+                      {formatarTipoManutencao(os.tipo_manutencao)}
+                    </span>
+                    {os.troca_oleo && (
+                      <span className="badge text-bg-light border ms-1" title="Com troca de óleo">
+                        Óleo
+                      </span>
+                    )}
                   </td>
                   <td>
                     {os.pecas.length === 0 ? (

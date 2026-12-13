@@ -6,6 +6,11 @@ import type { HistoricoOS } from "../types/historicoOS";
 import type { UsuarioType } from "../types/usuarioType";
 import type { ConfigType } from "../types/configType";
 import type { DadosCompra, MovimentacaoType } from "../types/movimentacaoType";
+import type {
+  DadosNotaFiscal,
+  NotaFiscalDetalhada,
+  NotaFiscalType,
+} from "../types/notaFiscalType";
 
 export type ItemPecaOS = OrdemServicoType["pecas"][number];
 
@@ -13,6 +18,7 @@ export type Db = {
   onibus: OnibusType[];
   ordens: OrdemServicoType[];
   pecas: PecaType[];
+  notas: NotaFiscalType[];
   /** Histórico por OS; preenchido ao abrir os detalhes da OS */
   historico: Record<number, HistoricoOS[]>;
   /** Só é carregado para ADMIN */
@@ -24,6 +30,8 @@ export type DadosOS = {
   onibus_id: number;
   km_registrado: number;
   descricao: string;
+  tipo_manutencao: OrdemServicoType["tipo_manutencao"];
+  troca_oleo: boolean;
   pecas: ItemPecaOS[];
 };
 
@@ -52,7 +60,6 @@ export type FrotaContextType = Db & {
 
   salvarOnibus: (dados: DadosOnibus, id?: number) => Promise<Resultado<number>>;
   excluirOnibus: (id: number) => Promise<Resultado>;
-  registrarTrocaOleo: (id: number) => Promise<Resultado>;
 
   salvarPeca: (dados: DadosPeca, id?: number) => Promise<Resultado<number>>;
   excluirPeca: (id: number) => Promise<Resultado>;
@@ -60,6 +67,10 @@ export type FrotaContextType = Db & {
   movimentarEstoque: (id: number, quantidade: number, observacao?: string) => Promise<Resultado>;
   /** Entrada de uma ou várias peças (uma nota fiscal). Devolve o id da compra. */
   registrarCompra: (dados: DadosCompra) => Promise<Resultado<number>>;
+  salvarNota: (dados: DadosNotaFiscal, id?: number) => Promise<Resultado<number>>;
+  excluirNota: (id: number) => Promise<Resultado>;
+  /** Nota com os itens já lançados no estoque */
+  carregarNota: (id: number) => Promise<Resultado<NotaFiscalDetalhada>>;
   /** Histórico de entradas, saídas e usos em OS de uma peça (mais recentes primeiro) */
   carregarMovimentacoes: (pecaId: number) => Promise<Resultado<MovimentacaoType[]>>;
 

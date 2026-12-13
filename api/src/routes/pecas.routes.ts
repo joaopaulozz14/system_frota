@@ -137,7 +137,13 @@ pecasRoutes.get("/:id/movimentacoes", async (req, res) => {
     where: { peca_id: idParam(req) },
     include: {
       usuario: { select: { id: true, nome: true } },
-      compra: { select: { id: true, nota_fiscal: true, fornecedor: true } },
+      compra: {
+        select: {
+          id: true,
+          fornecedor: true,
+          nota_fiscal: { select: { id: true, numero: true, fornecedor: true } },
+        },
+      },
     },
     orderBy: [{ data: "desc" }, { id: "desc" }],
     take: 100,

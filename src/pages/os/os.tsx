@@ -11,18 +11,21 @@ import { useNavigate } from "react-router-dom";
 import TableOS from "../../components/tableOS";
 import ResumoCards from "../../components/resumoCards";
 import { useFrota } from "../../data/frotaContext";
+import { tiposManutencao } from "../../utils/formatadores";
 
 function OS() {
   const navigate = useNavigate();
   const { ordens, onibus } = useFrota();
   const [status, setStatus] = useState("");
   const [busca, setBusca] = useState("");
+  const [tipo, setTipo] = useState("");
 
   const contarPorStatus = (s: string) => ordens.filter((os) => os.status === s).length;
 
   const termo = busca.trim().toLowerCase();
   const filtradas = ordens
     .filter((os) => !status || os.status === status)
+    .filter((os) => !tipo || os.tipo_manutencao === tipo)
     .filter((os) => {
       if (!termo) return true;
       const placa = onibus.find((b) => b.id === os.onibus_id)?.placa ?? "";
@@ -90,7 +93,7 @@ function OS() {
       </div>
 
       <div className="row g-2 mb-3">
-        <div className="col-12 col-md-8 col-lg-6">
+        <div className="col-12 col-lg-6">
           <InputGroup>
             <InputGroup.Text>
               <Search />
@@ -103,7 +106,21 @@ function OS() {
             />
           </InputGroup>
         </div>
-        <div className="col-12 col-md-4 col-lg-3">
+        <div className="col-6 col-lg-3">
+          <Form.Select
+            value={tipo}
+            onChange={(e) => setTipo(e.target.value)}
+            aria-label="Filtrar por tipo de manutenção"
+          >
+            <option value="">Todos os tipos</option>
+            {tiposManutencao.map((t) => (
+              <option key={t.valor} value={t.valor}>
+                {t.rotulo}
+              </option>
+            ))}
+          </Form.Select>
+        </div>
+        <div className="col-6 col-lg-3">
           <Form.Select
             value={status}
             onChange={(e) => setStatus(e.target.value)}

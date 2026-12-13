@@ -13,12 +13,18 @@ export type MovimentacaoType = {
   data: string;
   usuario: string;
   os_id?: number;
-  compra?: { id: number; nota_fiscal?: string; fornecedor?: string };
+  compra?: {
+    id: number;
+    fornecedor?: string;
+    nota_fiscal?: { id: number; numero: string; fornecedor: string };
+  };
 };
 
 /** Dados para registrar uma compra (entrada de uma ou várias peças) */
 export type DadosCompra = {
-  nota_fiscal?: string;
+  /** Nota já cadastrada; sem ela, é uma compra sem nota */
+  nota_fiscal_id?: number;
+  /** Só para compras sem nota */
   fornecedor?: string;
   observacao?: string;
   os_id?: number;

@@ -120,17 +120,4 @@ onibusRoutes.delete("/:id", exigirPerfil("ADMIN", "GESTOR"), async (req, res) =>
   res.status(204).end();
 });
 
-/** POST /api/onibus/:id/troca-oleo  { km? }  — sem km, usa o km atual do ônibus */
-onibusRoutes.post("/:id/troca-oleo", async (req, res) => {
-  const id = idParam(req);
-  const { km } = z.object({ km: z.number().int().min(0).optional() }).parse(req.body ?? {});
-
-  const atual = await prisma.onibus.findUnique({ where: { id }, select: { km_atual: true } });
-  if (!atual) throw new HttpError(404, "Ônibus não encontrado");
-
-  const onibus = await prisma.onibus.update({
-    where: { id },
-    data: { km_ultima_troca_oleo: km ?? atual.km_atual },
-  });
-  res.json(onibus);
-});
+// A troca de óleo não é mais registrada aqui: ela vem da OS com "troca de óleo" ao ser finalizada.

@@ -11,6 +11,8 @@ import Usuarios from "./pages/usuarios";
 import Sistema from "./pages/sistema";
 import NaoEncontrada from "./pages/naoEncontrada";
 import Login from "./pages/login";
+import NotasFiscais from "./pages/notasFiscais/notasFiscais";
+import DetalhesNota from "./pages/notasFiscais/detalhesNota";
 import { RotaProtegida } from "./auth/RotaProtegida";
 import { FrotaProvider } from "./data/FrotaProvider";
 
@@ -37,6 +39,8 @@ const Router = () => {
         <Route path="/os/:id/editar" element={<NovaOS />} />
         <Route path="/novaOS" element={<NovaOS />} />
         <Route path="/pecas" element={<ListaPecas />} />
+        <Route path="/notas-fiscais" element={<NotasFiscais />} />
+        <Route path="/notas-fiscais/:id" element={<DetalhesNota />} />
         <Route
           path="/usuarios"
           element={

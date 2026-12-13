@@ -8,6 +8,8 @@ import { useFrota } from "../../data/frotaContext";
 import { useAuth } from "../../auth/authContext";
 import {
   corStatusOS,
+  corTipoManutencao,
+  formatarTipoManutencao,
   formatarData,
   formatarKm,
   formatarMoeda,
@@ -32,13 +34,12 @@ export default function DetalhesOnibus() {
     pecas,
     config,
     excluirOnibus,
-    registrarTrocaOleo,
     notificar,
   } = useFrota();
   const { podeGerenciar } = useAuth();
 
   const [editando, setEditando] = useState(false);
-  const [confirmando, setConfirmando] = useState<"excluir" | "oleo" | null>(null);
+  const [confirmando, setConfirmando] = useState(false);
 
   const bus = onibus.find((b) => b.id === busId);
 
@@ -79,21 +80,19 @@ export default function DetalhesOnibus() {
     { label: "KM Última Troca de Óleo", value: formatarKm(bus.km_ultima_troca_oleo) },
   ];
 
+  // última OS finalizada com troca de óleo (a lista já vem da mais recente para a mais antiga)
+  const ultimaOSOleo = ordensDoOnibus.find((os) => os.troca_oleo && os.status === "Fechado");
+  const osOleoAberta = ordensDoOnibus.find((os) => os.troca_oleo && os.status !== "Fechado");
+
   const confirmar = async () => {
-    if (confirmando === "excluir") {
-      const resultado = await excluirOnibus(bus.id);
-      if (!resultado.ok) {
-        notificar(resultado.motivo, "danger");
-      } else {
-        notificar("Veículo excluído");
-        navigate("/onibus");
-      }
-    } else if (confirmando === "oleo") {
-      const resultado = await registrarTrocaOleo(bus.id);
-      if (resultado.ok) notificar(`Troca de óleo registrada em ${formatarKm(bus.km_atual)}`);
-      else notificar(resultado.motivo, "danger");
+    const resultado = await excluirOnibus(bus.id);
+    setConfirmando(false);
+    if (!resultado.ok) {
+      notificar(resultado.motivo, "danger");
+    } else {
+      notificar("Veículo excluído");
+      navigate("/onibus");
     }
-    setConfirmando(null);
   };
 
   return (
@@ -110,7 +109,7 @@ export default function DetalhesOnibus() {
               <Button variant="outline-primary" onClick={() => setEditando(true)}>
                 Editar
               </Button>
-              <Button variant="outline-danger" onClick={() => setConfirmando("excluir")}>
+              <Button variant="outline-danger" onClick={() => setConfirmando(true)}>
                 Excluir
               </Button>
             </>
@@ -168,6 +167,7 @@ export default function DetalhesOnibus() {
                 <tr>
                   <th>OS</th>
                   <th>Descrição</th>
+                  <th>Tipo</th>
                   <th>Status</th>
                   <th>KM</th>
                   <th>Abertura</th>
@@ -177,7 +177,7 @@ export default function DetalhesOnibus() {
               <tbody>
                 {ordensDoOnibus.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-muted">
+                    <td colSpan={7} className="text-muted">
                       Nenhuma OS registrada
                     </td>
                   </tr>
@@ -189,7 +189,17 @@ export default function DetalhesOnibus() {
                       onClick={() => navigate(`/os/${os.id}`)}
                     >
                       <td>#{os.id}</td>
-                      <td>{os.descricao}</td>
+                      <td>
+                        {os.descricao}
+                        {os.troca_oleo && (
+                          <span className="badge text-bg-light border ms-2">Troca de óleo</span>
+                        )}
+                      </td>
+                      <td>
+                        <span className={`badge ${corTipoManutencao(os.tipo_manutencao)}`}>
+                          {formatarTipoManutencao(os.tipo_manutencao)}
+                        </span>
+                      </td>
                       <td>
                         <span className={`badge ${corStatusOS(os.status)}`}>{os.status}</span>
                       </td>
@@ -252,9 +262,23 @@ export default function DetalhesOnibus() {
         <div className="card-body">
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <h2 className="h6 mb-0">Manutenção Preventiva</h2>
-            <Button size="sm" variant="outline-success" onClick={() => setConfirmando("oleo")}>
-              Registrar troca de óleo
-            </Button>
+            {osOleoAberta ? (
+              <Button
+                size="sm"
+                variant="outline-primary"
+                onClick={() => navigate(`/os/${osOleoAberta.id}`)}
+              >
+                Ver OS #{osOleoAberta.id} (troca de óleo em aberto)
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline-success"
+                onClick={() => navigate(`/novaOS?onibus=${bus.id}&tipo=preventiva&oleo=1`)}
+              >
+                + OS preventiva de troca de óleo
+              </Button>
+            )}
           </div>
           <ul className="list-unstyled mb-0 d-flex flex-column gap-2">
             <li className="d-flex flex-wrap align-items-center gap-2">
@@ -262,6 +286,18 @@ export default function DetalhesOnibus() {
               Troca de óleo prevista para {formatarKm(situacao.proximaTrocaOleo)} (
               {textoFalta(situacao.faltaOleo)}). Intervalo: a cada{" "}
               {formatarKm(config.intervaloTrocaOleoKm)}.
+            </li>
+            <li className="d-flex flex-wrap align-items-center gap-2 text-muted small">
+              {ultimaOSOleo ? (
+                <>
+                  Última troca registrada pela
+                  <Link to={`/os/${ultimaOSOleo.id}`}>OS #{ultimaOSOleo.id}</Link>
+                  em {formatarData(ultimaOSOleo.data_fechamento)} (
+                  {formatarKm(ultimaOSOleo.km_registrado)}).
+                </>
+              ) : (
+                "A troca de óleo é registrada ao finalizar uma OS com a opção “Troca de óleo” marcada."
+              )}
             </li>
             {situacao.proximaRevisao > 0 && (
               <li className="d-flex flex-wrap align-items-center gap-2">
@@ -283,17 +319,13 @@ export default function DetalhesOnibus() {
       {editando && <OnibusModal onibus={bus} onFechar={() => setEditando(false)} />}
 
       <ConfirmarModal
-        show={!!confirmando}
-        titulo={confirmando === "excluir" ? "Excluir ônibus" : "Registrar troca de óleo"}
-        mensagem={
-          confirmando === "excluir"
-            ? `Tem certeza que deseja excluir o ônibus ${bus.placa}?`
-            : `Registrar a troca de óleo com o km atual (${formatarKm(bus.km_atual)})?`
-        }
-        textoConfirmar={confirmando === "excluir" ? "Excluir" : "Registrar"}
-        variante={confirmando === "excluir" ? "danger" : "success"}
+        show={confirmando}
+        titulo="Excluir veículo"
+        mensagem={`Tem certeza que deseja excluir o veículo ${bus.placa}?`}
+        textoConfirmar="Excluir"
+        variante="danger"
         onConfirmar={confirmar}
-        onCancelar={() => setConfirmando(null)}
+        onCancelar={() => setConfirmando(false)}
       />
     </div>
   );

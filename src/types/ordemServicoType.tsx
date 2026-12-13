@@ -1,3 +1,5 @@
+export type TipoManutencao = "preventiva" | "preditiva" | "corretiva";
+
 type ObservacaoOS = {
   data: string;
   autor: string;
@@ -9,6 +11,9 @@ export type OrdemServicoType = {
   onibus_id: number;
   descricao: string;
   status: "Aberto" | "Em andamento" | "Fechado";
+  tipo_manutencao: TipoManutencao;
+  /** Ao finalizar a OS, registra a troca de óleo no veículo com o km da OS */
+  troca_oleo: boolean;
   km_registrado: number;
 
   data_abertura: string;

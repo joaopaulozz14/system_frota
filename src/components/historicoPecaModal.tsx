@@ -120,11 +120,17 @@ function HistoricoPecaModal({ peca, onFechar, onComprar }: HistoricoPecaModalPro
                       </td>
                       <td className="small">
                         {m.observacao && <div>{m.observacao}</div>}
-                        {m.compra && (m.compra.nota_fiscal || m.compra.fornecedor) && (
+                        {m.compra?.nota_fiscal && (
+                          <div>
+                            <Link to={`/notas-fiscais/${m.compra.nota_fiscal.id}`} onClick={onFechar}>
+                              NF {m.compra.nota_fiscal.numero}
+                            </Link>{" "}
+                            <span className="text-muted">· {m.compra.nota_fiscal.fornecedor}</span>
+                          </div>
+                        )}
+                        {m.compra && !m.compra.nota_fiscal && (
                           <div className="text-muted">
-                            {[m.compra.nota_fiscal && `NF ${m.compra.nota_fiscal}`, m.compra.fornecedor]
-                              .filter(Boolean)
-                              .join(" · ")}
+                            Sem nota fiscal{m.compra.fornecedor ? ` · ${m.compra.fornecedor}` : ""}
                           </div>
                         )}
                         {m.os_id && (

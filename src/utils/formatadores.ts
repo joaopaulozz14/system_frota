@@ -66,3 +66,56 @@ export function corStatusPeca(status: string) {
   if (status === "Em estoque") return "bg-success";
   return "bg-warning text-dark";
 }
+
+/** Tipos de manutenção da OS, com o texto de ajuda e a cor do selo */
+export const tiposManutencao = [
+  {
+    valor: "preventiva",
+    rotulo: "Preventiva",
+    cor: "success",
+    ajuda: "Feita no prazo para evitar falhas: troca de óleo, revisão, filtros.",
+  },
+  {
+    valor: "preditiva",
+    rotulo: "Preditiva",
+    cor: "info",
+    ajuda: "Feita porque uma inspeção ou medição indicou desgaste.",
+  },
+  {
+    valor: "corretiva",
+    rotulo: "Corretiva",
+    cor: "warning",
+    ajuda: "Conserto de algo que quebrou ou apresentou defeito.",
+  },
+] as const;
+
+export function formatarTipoManutencao(tipo?: string) {
+  return tiposManutencao.find((t) => t.valor === tipo)?.rotulo ?? "-";
+}
+
+export function corTipoManutencao(tipo?: string) {
+  const cor = tiposManutencao.find((t) => t.valor === tipo)?.cor ?? "secondary";
+  // amarelo e azul-claro precisam de texto escuro para ter contraste
+  return cor === "warning" || cor === "info" ? `bg-${cor} text-dark` : `bg-${cor}`;
+}
+
+/** "12345678000190" → "12.345.678/0001-90" */
+export function formatarCnpj(cnpj?: string) {
+  if (!cnpj) return "-";
+  const d = cnpj.replace(/\D/g, "");
+  return d.length === 14
+    ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`
+    : cnpj;
+}
+
+/** Chave de acesso em blocos de 4 dígitos, como na DANFE */
+export function formatarChaveAcesso(chave?: string) {
+  return chave ? chave.replace(/(\d{4})(?=\d)/g, "$1 ") : "-";
+}
+
+/** Situação da nota fiscal: compara o valor da nota com o que já foi lançado no estoque */
+export const situacoesNota = {
+  sem_itens: { rotulo: "Sem itens lançados", classe: "bg-secondary" },
+  divergente: { rotulo: "Valores diferentes", classe: "bg-warning text-dark" },
+  conferida: { rotulo: "Conferida", classe: "bg-success" },
+} as const;

@@ -20,6 +20,11 @@ import {
   type ApiUsuario,
   type ApiMovimentacao,
   movimentacaoDaApi,
+  type ApiNotaFiscal,
+  notaDaApi,
+  notaDetalhadaDaApi,
+  notaParaApi,
+  osParaApi,
 } from "../api/conversores";
 import { useAuth } from "../auth/authContext";
 import { FrotaContext, type Db, type FrotaContextType, type Resultado, type TipoAviso } from "./frotaContext";
@@ -30,13 +35,14 @@ import { FrotaContext, type Db, type FrotaContextType, type Resultado, type Tipo
  * As telas usam só o useFrota(); a conversão de formatos fica em api/conversores.ts.
  */
 
-type Parte = "onibus" | "pecas" | "ordens" | "usuarios" | "config";
-const TODAS: Parte[] = ["onibus", "pecas", "ordens", "usuarios", "config"];
+type Parte = "onibus" | "pecas" | "ordens" | "usuarios" | "config" | "notas";
+const TODAS: Parte[] = ["onibus", "pecas", "ordens", "usuarios", "config", "notas"];
 
 const DB_VAZIO: Db = {
   onibus: [],
   ordens: [],
   pecas: [],
+  notas: [],
   historico: {},
   usuarios: [],
   config: {
@@ -68,21 +74,22 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
   const buscar = useCallback(
     async (partes: Parte[]) => {
       const quer = (p: Parte) => partes.includes(p);
-      const [onibus, pecas, ordens, usuarios, config] = await Promise.all([
+      const [onibus, pecas, ordens, usuarios, config, notas] = await Promise.all([
         quer("onibus") ? api<ApiOnibus[]>("GET", "/onibus") : null,
         quer("pecas") ? api<ApiPeca[]>("GET", "/pecas") : null,
         quer("ordens") ? api<ApiOS[]>("GET", "/ordens") : null,
         quer("usuarios") && ehAdmin ? api<ApiUsuario[]>("GET", "/usuarios") : null,
         quer("config") ? api<ApiConfig>("GET", "/config") : null,
+        quer("notas") ? api<ApiNotaFiscal[]>("GET", "/notas-fiscais") : null,
       ]);
-      return { onibus, pecas, ordens, usuarios, config };
+      return { onibus, pecas, ordens, usuarios, config, notas };
     },
     [ehAdmin],
   );
 
   /** Coloca no estado o que veio da API */
   const aplicar = useCallback(
-    ({ onibus, pecas, ordens, usuarios, config }: Awaited<ReturnType<typeof buscar>>) => {
+    ({ onibus, pecas, ordens, usuarios, config, notas }: Awaited<ReturnType<typeof buscar>>) => {
       setDb((anterior) => {
         const base = anterior ?? DB_VAZIO;
         return {
@@ -98,6 +105,7 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
           }),
           ...(usuarios && { usuarios: usuarios.map(usuarioDaApi) }),
           ...(config && { config: configDaApi(config) }),
+          ...(notas && { notas: notas.map(notaDaApi) }),
         };
       });
     },
@@ -138,6 +146,14 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
         aplicarDetalheOS(await api<ApiOS>("GET", `/ordens/${id}`));
       }),
     [aplicarDetalheOS],
+  );
+
+  const carregarNota = useCallback(
+    (id: number) =>
+      executar(async () =>
+        notaDetalhadaDaApi(await api<ApiNotaFiscal>("GET", `/notas-fiscais/${id}`)),
+      ),
+    [],
   );
 
   // estável entre renderizações: as telas usam em useEffect
@@ -187,11 +203,15 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
     recarregar: () => carregar(TODAS),
     carregarDetalhesOS,
     carregarMovimentacoes,
+    carregarNota,
 
     // ===== Ordens de serviço =====
     criarOS: (dados, observacao) =>
       executar(async () => {
-        const os = await api<ApiOS>("POST", "/ordens", { ...dados, observacao: observacao || undefined });
+        const os = await api<ApiOS>("POST", "/ordens", {
+          ...osParaApi(dados),
+          observacao: observacao || undefined,
+        });
         aplicarDetalheOS(os);
         await atualizar(["pecas", "onibus"]);
         return os.id;
@@ -199,7 +219,7 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
 
     atualizarOS: (id, dados) =>
       executar(async () => {
-        aplicarDetalheOS(await api<ApiOS>("PUT", `/ordens/${id}`, dados));
+        aplicarDetalheOS(await api<ApiOS>("PUT", `/ordens/${id}`, osParaApi(dados)));
         await atualizar(["pecas", "onibus"]);
       }),
 
@@ -208,6 +228,8 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
         aplicarDetalheOS(
           await api<ApiOS>("PATCH", `/ordens/${id}/status`, { status: statusOSParaApi(status) }),
         );
+        // finalizar uma OS com troca de óleo atualiza o veículo
+        if (status === "Fechado") await atualizar(["onibus"]);
       }),
 
     excluirOS: (id) =>
@@ -238,12 +260,6 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
         await atualizar(["onibus"]);
       }),
 
-    registrarTrocaOleo: (id) =>
-      executar(async () => {
-        await api("POST", `/onibus/${id}/troca-oleo`, {});
-        await atualizar(["onibus"]);
-      }),
-
     // ===== Peças / estoque =====
     salvarPeca: (dados, id) =>
       executar(async () => {
@@ -271,10 +287,26 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
         await atualizar(["pecas"]);
       }),
 
+    salvarNota: (dados, id) =>
+      executar(async () => {
+        const corpo = notaParaApi(dados);
+        const salva = id
+          ? await api<ApiNotaFiscal>("PUT", `/notas-fiscais/${id}`, corpo)
+          : await api<ApiNotaFiscal>("POST", "/notas-fiscais", corpo);
+        await atualizar(["notas"]);
+        return salva.id;
+      }),
+
+    excluirNota: (id) =>
+      executar(async () => {
+        await api("DELETE", `/notas-fiscais/${id}`);
+        await atualizar(["notas"]);
+      }),
+
     registrarCompra: (dados) =>
       executar(async () => {
         const compra = await api<{ id: number }>("POST", "/compras", dados);
-        await atualizar(["pecas"]);
+        await atualizar(["pecas", "notas"]);
         return compra.id;
       }),
 
