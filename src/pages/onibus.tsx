@@ -1,33 +1,134 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Button, Form, InputGroup } from "react-bootstrap";
+import { Search } from "react-bootstrap-icons";
 import photo from "../assets/onibusfoto.jpeg";
-import { onibus } from "../data/banco";
-import { NavLink } from "react-router-dom";
-import { Nav } from "react-bootstrap";
+import OnibusModal from "../components/onibusModal";
+import { useFrota } from "../data/frotaContext";
+import { useAuth } from "../auth/authContext";
+import { formatarKm, formatarStatusOnibus } from "../utils/formatadores";
+import { corNivel, situacaoManutencao } from "../utils/manutencao";
+
+const corStatus: Record<string, string> = {
+  ativo: "success",
+  em_revisao: "info",
+  em_manutencao: "warning",
+  inativo: "secondary",
+};
 
 function Onibus() {
+  const { onibus, config } = useFrota();
+  const { podeGerenciar } = useAuth();
+  const [cadastrando, setCadastrando] = useState(false);
+  const [busca, setBusca] = useState("");
+  const [status, setStatus] = useState("");
+
+  const termo = busca.trim().toLowerCase();
+  const filtrados = onibus.filter(
+    (b) =>
+      (!status || b.status === status) &&
+      (!termo ||
+        [b.placa, b.modelo, b.marca].some((c) => c.toLowerCase().includes(termo))),
+  );
+
   return (
-    <div
-      className="d-flex justify-content-center flex-wrap gap-4 p-5 bg-light z-3 w-100"
-      style={{
-        height: "100%",
-      }}
-    >
-      {onibus.map((bus) => (
-        <Nav.Link
-          as={NavLink}
-          to={`/onibus/${bus.id}`}
-          className="d-flex align-items-center justify-content-start ms-2 gap-2"
-        >
-          <div
-            className="card bg-light p-5 my-5 text-dark border bg-white shadow"
-            style={{ maxWidth: "400px", maxHeight: "450px" }}
+    <div className="container-fluid px-3 px-md-4 py-4">
+      <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+        <div>
+          <h6 className="fw-bold mb-1">Veículos</h6>
+          <p className="text-muted mb-0">{onibus.length} ônibus cadastrados</p>
+        </div>
+        {podeGerenciar && (
+          <Button className="flex-shrink-0" onClick={() => setCadastrando(true)}>
+            + Adicionar ônibus
+          </Button>
+        )}
+      </div>
+
+      <div className="row g-2 mb-4">
+        <div className="col-12 col-md-8 col-lg-6">
+          <InputGroup>
+            <InputGroup.Text>
+              <Search />
+            </InputGroup.Text>
+            <Form.Control
+              placeholder="Buscar por placa, marca ou modelo"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              aria-label="Buscar ônibus"
+            />
+          </InputGroup>
+        </div>
+        <div className="col-12 col-md-4 col-lg-3">
+          <Form.Select
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+            aria-label="Filtrar por status"
           >
-            <h4 className="pb-2">Onibus: {bus.placa}</h4>
-            <img src={photo} alt="Onibus" className="card-img-top img-fluid" />
-            <p className="pt-4">Marca: {bus.marca}</p>
-            <p>Modelo: {bus.modelo}</p>
-          </div>
-        </Nav.Link>
-      ))}
+            <option value="">Todos os status</option>
+            <option value="ativo">Ativo</option>
+            <option value="em_revisao">Em revisão</option>
+            <option value="em_manutencao">Em manutenção</option>
+            <option value="inativo">Inativo</option>
+          </Form.Select>
+        </div>
+      </div>
+
+      {filtrados.length === 0 && <p className="text-muted">Nenhum ônibus encontrado.</p>}
+
+      <div className="row g-4">
+        {filtrados.map((bus) => {
+          const situacao = situacaoManutencao(bus, config);
+          const alerta =
+            situacao.nivelOleo !== "ok" || situacao.nivelRevisao !== "ok"
+              ? situacao.nivelOleo === "atrasada" || situacao.nivelRevisao === "atrasada"
+                ? "atrasada"
+                : "proxima"
+              : null;
+
+          return (
+            <div key={bus.id} className="col-12 col-sm-6 col-xl-4">
+              <Link
+                to={`/onibus/${bus.id}`}
+                className="card h-100 shadow-sm text-dark text-decoration-none"
+              >
+                <img
+                  src={photo}
+                  alt={`Ônibus ${bus.placa}`}
+                  className="card-img-top object-fit-cover"
+                  style={{ height: "200px" }}
+                />
+                <div className="card-body">
+                  <h5 className="card-title mb-3">Ônibus {bus.placa}</h5>
+                  <p className="mb-1">
+                    <span className="text-muted">Marca:</span> {bus.marca}
+                  </p>
+                  <p className="mb-1">
+                    <span className="text-muted">Modelo:</span> {bus.modelo}
+                  </p>
+                  <p className="mb-0">
+                    <span className="text-muted">KM atual:</span> {formatarKm(bus.km_atual)}
+                  </p>
+                </div>
+                <div className="card-footer bg-white d-flex flex-wrap gap-2 align-items-center">
+                  <span className={`badge bg-${corStatus[bus.status] ?? "secondary"}`}>
+                    {formatarStatusOnibus(bus.status)}
+                  </span>
+                  {alerta && (
+                    <span
+                      className={`badge bg-${corNivel[alerta]} ${alerta === "proxima" ? "text-dark" : ""}`}
+                    >
+                      {alerta === "atrasada" ? "Manutenção atrasada" : "Manutenção próxima"}
+                    </span>
+                  )}
+                </div>
+              </Link>
+            </div>
+          );
+        })}
+      </div>
+
+      {cadastrando && <OnibusModal onFechar={() => setCadastrando(false)} />}
     </div>
   );
 }

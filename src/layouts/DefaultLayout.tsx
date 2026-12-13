@@ -1,23 +1,18 @@
+import { useState } from "react";
 import Dashboard from "../components/dashboard";
 import NavBar from "../components/navBar";
 import { Outlet } from "react-router-dom";
 
 export default function DefaultLayout() {
+  const [menuAberto, setMenuAberto] = useState(false);
+
   return (
     <>
-      <div className="d-flex flex-row">
-        <NavBar />
-        <main
-          style={{
-            marginLeft: "250px",
-            width: "calc(100% - 250px)",
-          }}
-        >
-          <Dashboard />
-
-          <Outlet />
-        </main>
-      </div>
+      <NavBar show={menuAberto} onClose={() => setMenuAberto(false)} />
+      <main className="app-main">
+        <Dashboard onAbrirMenu={() => setMenuAberto(true)} />
+        <Outlet />
+      </main>
     </>
   );
 }

@@ -1,66 +1,128 @@
-import "bootstrap/dist/css/bootstrap.min.css";
+import { useState } from "react";
 import { Button } from "react-bootstrap";
-import { useNavigate, useParams } from "react-router-dom";
-import { onibus, ordensDeServico, pecas } from "../../data/banco";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import Info from "../../components/Info";
-/**
- * MODELO VISUAL – Página de Detalhe do Ônibus
- * Versão usando Bootstrap (Cards, Grid e Tables)
- */
+import OnibusModal from "../../components/onibusModal";
+import ConfirmarModal from "../../components/confirmarModal";
+import { useFrota } from "../../data/frotaContext";
+import { useAuth } from "../../auth/authContext";
+import {
+  corStatusOS,
+  formatarData,
+  formatarKm,
+  formatarMoeda,
+  formatarStatusOnibus,
+} from "../../utils/formatadores";
+import {
+  corNivel,
+  custoEmPecas,
+  kmMedioPorDia,
+  situacaoManutencao,
+  textoFalta,
+} from "../../utils/manutencao";
 
 export default function DetalhesOnibus() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const bus = onibus.find((b) => b.id === Number(id));
   const busId = Number(id);
+  const {
+    onibus,
+    ordens,
+    pecas,
+    config,
+    excluirOnibus,
+    registrarTrocaOleo,
+    notificar,
+  } = useFrota();
+  const { podeGerenciar } = useAuth();
 
-  const count = ordensDeServico.filter((b) => b.onibus_id === busId).length;
-  const pecasDaOS = ordensDeServico
-    .filter((os) => os.onibus_id === busId)
-    .flatMap((os) => os.pecas);
-  /* console.log(pecasDaOS); */
+  const [editando, setEditando] = useState(false);
+  const [confirmando, setConfirmando] = useState<"excluir" | "oleo" | null>(null);
 
-  const pecasInfo = pecasDaOS.map((item) => ({
-    ...item,
-    info: pecas.find((p) => p.id === item.peca_id),
-  }));
+  const bus = onibus.find((b) => b.id === busId);
 
-  const uniquePecasInfo = Array.from(
-    new Set(pecasInfo.map((p) => p.peca_id)),
-  ).map((id) => pecasInfo.find((p) => p.peca_id === id)!);
-
-  const camposInfo = [
-    { label: "Placa", value: bus?.placa },
-    { label: "Modelo", value: bus?.modelo },
-    { label: "Marca", value: bus?.marca },
-    { label: "Ano", value: bus?.ano },
-    { label: "KM Atual", value: bus?.km_atual },
-    { label: "Próxima Revisão", value: bus?.proxima_revisao },
-    { label: "Status", value: bus?.status },
-    { label: "KM Última Troca de Óleo", value: bus?.km_ultima_troca_oleo },
-  ];
   if (!bus) {
     return (
-      <div className="container-fluid p-4">
-        <p>Ônibus não encontrado</p>
+      <div className="container-fluid px-3 px-md-4 py-4">
+        <p className="mb-3">Ônibus não encontrado.</p>
+        <Link to="/onibus" className="btn btn-secondary">
+          Voltar para a lista
+        </Link>
       </div>
     );
   }
 
+  const ordensDoOnibus = ordens
+    .filter((os) => os.onibus_id === busId)
+    .sort((a, b) => b.data_abertura.localeCompare(a.data_abertura) || b.id - a.id);
+
+  // Peças usadas no ônibus, somando as quantidades de todas as OS
+  const pecasUsadas = new Map<number, number>();
+  ordensDoOnibus
+    .flatMap((os) => os.pecas)
+    .forEach((p) => pecasUsadas.set(p.peca_id, (pecasUsadas.get(p.peca_id) ?? 0) + p.quantidade));
+
+  const situacao = situacaoManutencao(bus, config);
+  const kmDia = kmMedioPorDia(ordensDoOnibus);
+  const osEmAberto = ordensDoOnibus.filter((os) => os.status !== "Fechado").length;
+
+  const camposInfo = [
+    { label: "Placa", value: bus.placa },
+    { label: "Modelo", value: bus.modelo },
+    { label: "Marca", value: bus.marca },
+    { label: "Ano", value: bus.ano },
+    { label: "KM Atual", value: formatarKm(bus.km_atual) },
+    { label: "Próxima Revisão", value: formatarKm(bus.proxima_revisao) },
+    { label: "Status", value: formatarStatusOnibus(bus.status) },
+    { label: "KM Última Troca de Óleo", value: formatarKm(bus.km_ultima_troca_oleo) },
+  ];
+
+  const confirmar = async () => {
+    if (confirmando === "excluir") {
+      const resultado = await excluirOnibus(bus.id);
+      if (!resultado.ok) {
+        notificar(resultado.motivo, "danger");
+      } else {
+        notificar("Ônibus excluído");
+        navigate("/onibus");
+      }
+    } else if (confirmando === "oleo") {
+      const resultado = await registrarTrocaOleo(bus.id);
+      if (resultado.ok) notificar(`Troca de óleo registrada em ${formatarKm(bus.km_atual)}`);
+      else notificar(resultado.motivo, "danger");
+    }
+    setConfirmando(null);
+  };
+
   return (
-    <div className="p-4">
+    <div className="container-fluid px-3 px-md-4 py-4">
       {/* Cabeçalho */}
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h1 className="h4 mb-0">Ônibus • Detalhes</h1>
-        <Button variant="outline">Voltar</Button>
+      <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+        <h1 className="h4 mb-0">Ônibus {bus.placa}</h1>
+        <div className="d-flex flex-wrap gap-2">
+          <Button onClick={() => navigate(`/novaOS?onibus=${bus.id}`)}>+ Nova OS</Button>
+          {podeGerenciar && (
+            <>
+              <Button variant="outline-primary" onClick={() => setEditando(true)}>
+                Editar
+              </Button>
+              <Button variant="outline-danger" onClick={() => setConfirmando("excluir")}>
+                Excluir
+              </Button>
+            </>
+          )}
+          <Button variant="outline-secondary" onClick={() => navigate(-1)}>
+            Voltar
+          </Button>
+        </div>
       </div>
 
       {/* Informações principais */}
-      <div className="card mb-4">
+      <div className="card shadow-sm mb-4">
         <div className="card-body">
           <div className="row g-3">
-            {camposInfo.map((c, i) => (
-              <Info key={i} {...c} />
+            {camposInfo.map((c) => (
+              <Info key={c.label} {...c} />
             ))}
           </div>
         </div>
@@ -68,22 +130,31 @@ export default function DetalhesOnibus() {
 
       {/* Métricas */}
       <div className="row g-3 mb-4">
-        <Metric title="Total de OS" value={count} />
-        <Metric title="Previsão troca de óleo" />
-        <Metric title="KM médio / dia" />
-        <Metric title="Custo mensal" />
+        <Metric title="Total de OS" value={ordensDoOnibus.length} />
+        <Metric
+          title="Próxima troca de óleo"
+          value={formatarKm(situacao.proximaTrocaOleo)}
+          detalhe={textoFalta(situacao.faltaOleo)}
+          cor={corNivel[situacao.nivelOleo]}
+        />
+        <Metric
+          title="KM médio / dia"
+          value={kmDia === null ? undefined : formatarKm(kmDia)}
+          detalhe={kmDia === null ? "Precisa de 2 OS em datas diferentes" : "Calculado pelas OS"}
+        />
+        <Metric
+          title="Custo total em peças"
+          value={formatarMoeda(custoEmPecas(ordensDoOnibus, pecas))}
+        />
       </div>
 
       {/* Histórico de OS */}
-      <div
-        className="card mb-4"
-        style={{ maxHeight: "510px", overflowY: "auto" }}
-      >
+      <div className="card shadow-sm mb-4">
         <div className="card-body">
           <h2 className="h6 mb-3">Histórico de Ordens de Serviço</h2>
-          <div className="table-responsive">
-            <table className="table table-sm align-middle table-hover">
-              <thead className="table-light">
+          <div className="table-responsive" style={{ maxHeight: "450px" }}>
+            <table className="table table-sm align-middle table-hover mb-0">
+              <thead className="table-light sticky-top">
                 <tr>
                   <th>OS</th>
                   <th>Descrição</th>
@@ -94,25 +165,32 @@ export default function DetalhesOnibus() {
                 </tr>
               </thead>
               <tbody>
-                {ordensDeServico
-                  .filter((i) => i.onibus_id === busId)
-                  .map((i) => (
+                {ordensDoOnibus.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="text-muted">
+                      Nenhuma OS registrada
+                    </td>
+                  </tr>
+                ) : (
+                  ordensDoOnibus.map((os) => (
                     <tr
-                      className="table-hover"
-                      style={{ maxHeight: "50px", cursor: "pointer" }}
-                      key={i.id}
-                      onClick={() => navigate(`/os/${i.id}`)}
+                      key={os.id}
+                      className="cursor-pointer"
+                      onClick={() => navigate(`/os/${os.id}`)}
                     >
-                      <td>#{i.id}</td>
-                      <td>{i.descricao}</td>
-                      <td>{i.status}</td>
-                      <td>{i.km_registrado}</td>
-                      <td>{i.data_abertura}</td>
+                      <td>#{os.id}</td>
+                      <td>{os.descricao}</td>
                       <td>
-                        {i.data_fechamento ? i.data_fechamento : "Em andamento"}
+                        <span className={`badge ${corStatusOS(os.status)}`}>{os.status}</span>
+                      </td>
+                      <td className="text-nowrap">{formatarKm(os.km_registrado)}</td>
+                      <td>{formatarData(os.data_abertura)}</td>
+                      <td>
+                        {os.data_fechamento ? formatarData(os.data_fechamento) : "Em andamento"}
                       </td>
                     </tr>
-                  ))}
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -120,38 +198,39 @@ export default function DetalhesOnibus() {
       </div>
 
       {/* Peças utilizadas */}
-      <div className="card mb-4">
+      <div className="card shadow-sm mb-4">
         <div className="card-body">
           <h2 className="h6 mb-3">Histórico de Peças Utilizadas</h2>
           <div className="table-responsive">
-            <table className="table table-sm table-hover">
+            <table className="table table-sm table-hover mb-0">
               <thead className="table-light">
                 <tr>
                   <th>Peça</th>
                   <th>Categoria</th>
                   <th>Código</th>
+                  <th className="text-end">Qtd. total</th>
                 </tr>
               </thead>
               <tbody>
-                {pecasDaOS.length === 0 ? (
-                  <tr style={{ cursor: "pointer" }}>
-                    <td colSpan={3} className="text-muted">
+                {pecasUsadas.size === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="text-muted">
                       Nenhuma peça utilizada
                     </td>
                   </tr>
                 ) : (
-                  uniquePecasInfo.map((i) => (
-                    <tr>
-                      <td>{i.info?.nome}</td>
-                      <td>{i.info?.categoria}</td>
-                      <td>{i.info?.codigo}</td>
-                    </tr>
-                  ))
+                  [...pecasUsadas].map(([pecaId, quantidade]) => {
+                    const info = pecas.find((p) => p.id === pecaId);
+                    return (
+                      <tr key={pecaId}>
+                        <td>{info?.nome ?? "Peça removida"}</td>
+                        <td>{info?.categoria ?? "-"}</td>
+                        <td className="text-nowrap">{info?.codigo ?? "-"}</td>
+                        <td className="text-end">{quantidade}</td>
+                      </tr>
+                    );
+                  })
                 )}
-                {/* <tr key={i.peca_id}>
-                      <td>{i.peca_id}</td>
-                      <td>{i.quantidade}</td>
-                    </tr> */}
               </tbody>
             </table>
           </div>
@@ -159,27 +238,75 @@ export default function DetalhesOnibus() {
       </div>
 
       {/* Manutenção preventiva */}
-      <div className="card">
+      <div className="card shadow-sm">
         <div className="card-body">
-          <h2 className="h6 mb-2">Manutenção Preventiva</h2>
-          <ul className="small">
-            <li>Troca de óleo prevista para XX.XXX km</li>
-            <li>Revisão geral em 30 dias</li>
-            <li>Pastilhas de freio em observação</li>
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 className="h6 mb-0">Manutenção Preventiva</h2>
+            <Button size="sm" variant="outline-success" onClick={() => setConfirmando("oleo")}>
+              Registrar troca de óleo
+            </Button>
+          </div>
+          <ul className="list-unstyled mb-0 d-flex flex-column gap-2">
+            <li className="d-flex flex-wrap align-items-center gap-2">
+              <span className={`badge bg-${corNivel[situacao.nivelOleo]}`}>&nbsp;</span>
+              Troca de óleo prevista para {formatarKm(situacao.proximaTrocaOleo)} (
+              {textoFalta(situacao.faltaOleo)}). Intervalo: a cada{" "}
+              {formatarKm(config.intervaloTrocaOleoKm)}.
+            </li>
+            {situacao.proximaRevisao > 0 && (
+              <li className="d-flex flex-wrap align-items-center gap-2">
+                <span className={`badge bg-${corNivel[situacao.nivelRevisao]}`}>&nbsp;</span>
+                Revisão geral em {formatarKm(situacao.proximaRevisao)} (
+                {textoFalta(situacao.faltaRevisao)}).
+              </li>
+            )}
+            <li className="d-flex flex-wrap align-items-center gap-2">
+              <span className={`badge bg-${osEmAberto ? "warning" : "success"}`}>&nbsp;</span>
+              {osEmAberto
+                ? `${osEmAberto} OS em aberto para este ônibus.`
+                : "Nenhuma OS em aberto."}
+            </li>
           </ul>
         </div>
       </div>
+
+      {editando && <OnibusModal onibus={bus} onFechar={() => setEditando(false)} />}
+
+      <ConfirmarModal
+        show={!!confirmando}
+        titulo={confirmando === "excluir" ? "Excluir ônibus" : "Registrar troca de óleo"}
+        mensagem={
+          confirmando === "excluir"
+            ? `Tem certeza que deseja excluir o ônibus ${bus.placa}?`
+            : `Registrar a troca de óleo com o km atual (${formatarKm(bus.km_atual)})?`
+        }
+        textoConfirmar={confirmando === "excluir" ? "Excluir" : "Registrar"}
+        variante={confirmando === "excluir" ? "danger" : "success"}
+        onConfirmar={confirmar}
+        onCancelar={() => setConfirmando(null)}
+      />
     </div>
   );
 }
 
-function Metric({ title, value }: { title: string; value?: string | number }) {
+function Metric({
+  title,
+  value,
+  detalhe,
+  cor,
+}: {
+  title: string;
+  value?: string | number;
+  detalhe?: string;
+  cor?: string;
+}) {
   return (
-    <div className="col-12 col-md-3">
-      <div className="card h-100">
-        <div className="card-body p-4">
+    <div className="col-6 col-lg-3">
+      <div className={`card shadow-sm h-100 ${cor ? `border-${cor}` : ""}`}>
+        <div className="card-body p-3 p-md-4">
           <span className="text-muted small">{title}</span>
-          <p className="fs-4 fw-semibold mb-0">{value}</p>
+          <p className={`fs-4 fw-semibold mb-0 ${cor ? `text-${cor}` : ""}`}>{value ?? "—"}</p>
+          {detalhe && <small className="text-muted">{detalhe}</small>}
         </div>
       </div>
     </div>

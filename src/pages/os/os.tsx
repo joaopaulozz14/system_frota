@@ -1,128 +1,123 @@
-import { ordensDeServico } from "../../data/banco";
-import "./os.css";
-
+import { useState } from "react";
 import {
   Archive,
   Box,
   ExclamationTriangleFill,
   FileEarmarkCheckFill,
+  Search,
 } from "react-bootstrap-icons";
-import { Button } from "react-bootstrap";
-import TableOS from "../../components/tableOS";
+import { Button, Form, InputGroup } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
+import TableOS from "../../components/tableOS";
+import ResumoCards from "../../components/resumoCards";
+import { useFrota } from "../../data/frotaContext";
+
 function OS() {
   const navigate = useNavigate();
+  const { ordens, onibus } = useFrota();
+  const [status, setStatus] = useState("");
+  const [busca, setBusca] = useState("");
+
+  const contarPorStatus = (s: string) => ordens.filter((os) => os.status === s).length;
+
+  const termo = busca.trim().toLowerCase();
+  const filtradas = ordens
+    .filter((os) => !status || os.status === status)
+    .filter((os) => {
+      if (!termo) return true;
+      const placa = onibus.find((b) => b.id === os.onibus_id)?.placa ?? "";
+      return (
+        String(os.id) === termo.replace("#", "") ||
+        os.descricao.toLowerCase().includes(termo) ||
+        placa.toLowerCase().includes(termo)
+      );
+    })
+    // mais recentes primeiro
+    .sort((a, b) => b.data_abertura.localeCompare(a.data_abertura) || b.id - a.id);
 
   return (
-    <div className="bg-light h-100">
-      <div className="container">
-        <div className="row g-3 mb-4 pt-4">
-          <div className="col-md-3" style={{ cursor: "pointer" }}>
-            <div className="card px-2 shadow-sm cursor-pointer">
-              <div className="card-body d-flex justify-content-between align-items-center">
-                <div>
-                  <h6 className="card-title text-muted">Total de OS</h6>
-                  <h4 className="fw-bold">{ordensDeServico.length}</h4>
-                </div>
-                <div
-                  className="rounded-5 p-3 "
-                  style={{ background: "#DBEAFE" }}
-                >
-                  <Box size={25} className="text-primary" />
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="col-md-3" style={{ cursor: "pointer" }}>
-            <div className="card px-2 shadow-sm cursor-pointer border-success">
-              <div className="card-body d-flex justify-content-between align-items-center">
-                <div>
-                  <h6 className="card-title text-muted">Abertas</h6>
-                  <h4 className="fw-bold text-success">
-                    {
-                      ordensDeServico.filter((os) => os.status === "Aberto")
-                        .length
-                    }
-                  </h4>
-                </div>
-                <div
-                  className="rounded-5 p-3 "
-                  style={{ background: "#DCFCE7" }}
-                >
-                  <FileEarmarkCheckFill
-                    size={25}
-                    color="green"
-                    className="text-primary"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="col-md-3" style={{ cursor: "pointer" }}>
-            <div className="card px-2 shadow-sm cursor-pointer border-warning">
-              <div className="card-body d-flex justify-content-between align-items-center">
-                <div>
-                  <h6 className="card-title text-muted">Em execução</h6>
-                  <h4 className="fw-bold text-warning">
-                    {
-                      ordensDeServico.filter(
-                        (os) => os.status === "Em andamento",
-                      ).length
-                    }
-                  </h4>
-                </div>
-                <div
-                  className="rounded-5 p-3"
-                  style={{ background: "#FFEDD5" }}
-                >
-                  <ExclamationTriangleFill
-                    size={25}
-                    color="#FBBC09"
-                    className="text-primary"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="col-md-3" style={{ cursor: "pointer" }}>
-            <div className="card px-2 text-center shadow-sm border-danger">
-              <div className="card-body d-flex justify-content-between align-items-center">
-                <div>
-                  <h6 className="card-title text-muted">Fechadas</h6>
-                  <h4 className="fw-bold text-danger">
-                    {
-                      ordensDeServico.filter((os) => os.status === "Fechado")
-                        .length
-                    }
-                  </h4>
-                </div>
-                <div
-                  className="rounded-5 p-3 "
-                  style={{ background: "#FCDCDC" }}
-                >
-                  <Archive size={25} color="red" className="text-primary" />
-                </div>
-              </div>
-            </div>
-          </div>
+    <div className="container-fluid px-3 px-md-4 py-4">
+      <ResumoCards
+        filtroAtivo={status}
+        onSelecionar={(f) => setStatus(f === status ? "" : f)}
+        cards={[
+          {
+            titulo: "Total de OS",
+            valor: ordens.length,
+            filtro: "",
+            fundoIcone: "#DBEAFE",
+            icone: <Box size={25} className="text-primary" />,
+          },
+          {
+            titulo: "Abertas",
+            valor: contarPorStatus("Aberto"),
+            filtro: "Aberto",
+            cor: "success",
+            fundoIcone: "#DCFCE7",
+            icone: <FileEarmarkCheckFill size={25} className="text-success" />,
+          },
+          {
+            titulo: "Em execução",
+            valor: contarPorStatus("Em andamento"),
+            filtro: "Em andamento",
+            cor: "warning",
+            fundoIcone: "#FFEDD5",
+            icone: <ExclamationTriangleFill size={25} className="text-warning" />,
+          },
+          {
+            titulo: "Fechadas",
+            valor: contarPorStatus("Fechado"),
+            filtro: "Fechado",
+            cor: "danger",
+            fundoIcone: "#FCDCDC",
+            icone: <Archive size={25} className="text-danger" />,
+          },
+        ]}
+      />
+
+      <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+        <div>
+          <h6 className="fw-bold mb-1">Lista de OS</h6>
+          <p className="text-muted mb-0">Gerencie suas ordens de serviço</p>
         </div>
-        <div className="d-flex justify-content-between align-items-center">
-          <div>
-            <h6 className="fw-bold">Lista de OS</h6>
-            <p>Gerencie suas ordens de serviços</p>
-          </div>
-          <div>
-            <Button
-              variant="primary"
-              className="mb-3"
-              onClick={() => navigate("/novaOS")}
-            >
-              + Adicionar OS
-            </Button>
-          </div>
-        </div>
-        <TableOS />
+        <Button
+          variant="primary"
+          className="flex-shrink-0"
+          onClick={() => navigate("/novaOS")}
+        >
+          + Adicionar OS
+        </Button>
       </div>
+
+      <div className="row g-2 mb-3">
+        <div className="col-12 col-md-8 col-lg-6">
+          <InputGroup>
+            <InputGroup.Text>
+              <Search />
+            </InputGroup.Text>
+            <Form.Control
+              placeholder="Buscar por nº, descrição ou placa"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              aria-label="Buscar OS"
+            />
+          </InputGroup>
+        </div>
+        <div className="col-12 col-md-4 col-lg-3">
+          <Form.Select
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+            aria-label="Filtrar por status"
+          >
+            <option value="">Todos os status</option>
+            <option value="Aberto">Aberto</option>
+            <option value="Em andamento">Em andamento</option>
+            <option value="Fechado">Fechado</option>
+          </Form.Select>
+        </div>
+      </div>
+
+      <TableOS ordens={filtradas} />
     </div>
   );
 }

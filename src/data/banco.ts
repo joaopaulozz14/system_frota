@@ -256,6 +256,10 @@ export const pecas: PecaType[] = [
     descricao: "fdsadfasfdsa",
     aplicacao: [{ id: 1, modelo: "Torino S" }],
     unidade: "un",
+    quantidade: 20,
+
+    estoque_minimo: 5,
+
     status: "Em estoque",
     categoria: "Suspensão",
     valor: 850.0,
@@ -268,6 +272,10 @@ export const pecas: PecaType[] = [
     descricao: "Pastilha dianteira para freio a disco",
     aplicacao: [{ id: 3, modelo: "Apache Vip" }],
     unidade: "jogo",
+    quantidade: 3,
+
+    estoque_minimo: 5,
+
     status: "Baixo estoque",
     categoria: "Freios",
     valor: 420.5,
@@ -280,6 +288,10 @@ export const pecas: PecaType[] = [
     descricao: "Filtro de ar para motor diesel",
     aplicacao: [{ id: 3, modelo: "Apache Vip" }],
     unidade: "un",
+    quantidade: 20,
+
+    estoque_minimo: 5,
+
     status: "Em estoque",
     categoria: "Motor",
     valor: 95.9,
@@ -292,6 +304,10 @@ export const pecas: PecaType[] = [
     descricao: "Óleo lubrificante semissintético para motor Diesel",
     aplicacao: [{ id: 2, modelo: "Millennium BRT" }],
     unidade: "litro",
+    quantidade: 20,
+
+    estoque_minimo: 5,
+
     status: "Em estoque",
     categoria: "Lubrificantes",
     valor: 32.0,
@@ -304,6 +320,10 @@ export const pecas: PecaType[] = [
     descricao: "Correia dentada para motor Mercedes OM-924",
     aplicacao: [{ id: 2, modelo: "Millennium BRT" }],
     unidade: "un",
+    quantidade: 0,
+
+    estoque_minimo: 5,
+
     status: "Esgotado",
     categoria: "Motor",
     valor: 310.75,
@@ -316,6 +336,10 @@ export const pecas: PecaType[] = [
     descricao: "Lâmpada para farol baixo H7",
     aplicacao: [{ id: 4, modelo: "Comil Svelto" }],
     unidade: "un",
+    quantidade: 20,
+
+    estoque_minimo: 5,
+
     status: "Em estoque",
     categoria: "Iluminação",
     valor: 48.9,
@@ -328,6 +352,10 @@ export const pecas: PecaType[] = [
     descricao: "Terminal de direção reforçado para ônibus rodoviário",
     aplicacao: [{ id: 4, modelo: "Comil Svelto" }],
     unidade: "un",
+    quantidade: 3,
+
+    estoque_minimo: 5,
+
     status: "Baixo estoque",
     categoria: "Direção",
     valor: 560.0,
@@ -340,6 +368,10 @@ export const pecas: PecaType[] = [
     descricao: "Disco ventilado para freio dianteiro",
     aplicacao: [{ id: 3, modelo: "Apache Vip" }],
     unidade: "un",
+    quantidade: 20,
+
+    estoque_minimo: 5,
+
     status: "Em estoque",
     categoria: "Freios",
     valor: 690.0,
@@ -352,6 +384,10 @@ export const pecas: PecaType[] = [
     descricao: "Bomba d'água para motor diesel pesado",
     aplicacao: [{ id: 2, modelo: "Millennium BRT" }],
     unidade: "un",
+    quantidade: 20,
+
+    estoque_minimo: 5,
+
     status: "Em estoque",
     categoria: "Motor",
     valor: 780.4,
@@ -364,6 +400,10 @@ export const pecas: PecaType[] = [
     descricao: "Radiador reforçado para ônibus urbano",
     aplicacao: [{ id: 1, modelo: "Torino S" }],
     unidade: "un",
+    quantidade: 3,
+
+    estoque_minimo: 5,
+
     status: "Baixo estoque",
     categoria: "Arrefecimento",
     valor: 1850.9,
@@ -376,6 +416,10 @@ export const pecas: PecaType[] = [
     descricao: "Filtro para sistema diesel",
     aplicacao: [{ id: 1, modelo: "Torino S" }],
     unidade: "un",
+    quantidade: 20,
+
+    estoque_minimo: 5,
+
     status: "Em estoque",
     categoria: "Motor",
     valor: 120.0,
@@ -388,6 +432,10 @@ export const pecas: PecaType[] = [
     descricao: "Rolamento reforçado para eixo traseiro",
     aplicacao: [{ id: 4, modelo: "Comil Svelto" }],
     unidade: "un",
+    quantidade: 20,
+
+    estoque_minimo: 5,
+
     status: "Em estoque",
     categoria: "Suspensão",
     valor: 430.3,
@@ -400,6 +448,10 @@ export const pecas: PecaType[] = [
     descricao: "Kit completo de embreagem",
     aplicacao: [{ id: 2, modelo: "Millennium BRT" }],
     unidade: "kit",
+    quantidade: 0,
+
+    estoque_minimo: 5,
+
     status: "Esgotado",
     categoria: "Transmissão",
     valor: 2450.0,
@@ -412,6 +464,10 @@ export const pecas: PecaType[] = [
     descricao: "Alternador 24v para ônibus",
     aplicacao: [{ id: 3, modelo: "Apache Vip" }],
     unidade: "un",
+    quantidade: 20,
+
+    estoque_minimo: 5,
+
     status: "Em estoque",
     categoria: "Elétrica",
     valor: 1320.6,
@@ -424,6 +480,10 @@ export const pecas: PecaType[] = [
     descricao: "Bateria de alta capacidade 24v",
     aplicacao: [{ id: 4, modelo: "Comil Svelto" }],
     unidade: "un",
+    quantidade: 3,
+
+    estoque_minimo: 5,
+
     status: "Baixo estoque",
     categoria: "Elétrica",
     valor: 980.0,
@@ -436,6 +496,10 @@ export const pecas: PecaType[] = [
     descricao: "Sensor de temperatura do motor",
     aplicacao: [{ id: 1, modelo: "Torino S" }],
     unidade: "un",
+    quantidade: 20,
+
+    estoque_minimo: 5,
+
     status: "Em estoque",
     categoria: "Sensores",
     valor: 210.5,
@@ -448,6 +512,10 @@ export const pecas: PecaType[] = [
     descricao: "Controle de temperatura do sistema de arrefecimento",
     aplicacao: [{ id: 2, modelo: "Millennium BRT" }],
     unidade: "un",
+    quantidade: 20,
+
+    estoque_minimo: 5,
+
     status: "Em estoque",
     categoria: "Arrefecimento",
     valor: 165.9,
@@ -460,6 +528,10 @@ export const pecas: PecaType[] = [
     descricao: "Vidro frontal reforçado",
     aplicacao: [{ id: 3, modelo: "Apache Vip" }],
     unidade: "un",
+    quantidade: 0,
+
+    estoque_minimo: 5,
+
     status: "Esgotado",
     categoria: "Carroceria",
     valor: 3200.0,
@@ -476,6 +548,10 @@ export const pecas: PecaType[] = [
       { id: 4, modelo: "Comil Svelto" },
     ],
     unidade: "un",
+    quantidade: 20,
+
+    estoque_minimo: 5,
+
     status: "Em estoque",
     categoria: "Carroceria",
     valor: 340.0,
@@ -488,6 +564,10 @@ export const pecas: PecaType[] = [
     descricao: "Mangueira resistente a alta temperatura",
     aplicacao: [],
     unidade: "un",
+    quantidade: 20,
+
+    estoque_minimo: 5,
+
     status: "Em estoque",
     categoria: "Arrefecimento",
     valor: 75.5,

@@ -1,13 +1,13 @@
 import { BrowserRouter } from "react-router-dom";
-import "./App.css";
 import Router from "./router";
-import "bootstrap/dist/css/bootstrap.min.css";
-import "bootstrap/dist/js/bootstrap.bundle.min.js";
+import { AuthProvider } from "./auth/AuthProvider";
 
 function App() {
   return (
     <BrowserRouter>
-      <Router />
+      <AuthProvider>
+        <Router />
+      </AuthProvider>
     </BrowserRouter>
   );
 }

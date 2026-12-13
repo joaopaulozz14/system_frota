@@ -1,0 +1,54 @@
+.pecas-section,
+.observacoes-section {
+  background-color: #fff;
+  border: 1px solid #e2e5e9;
+  border-radius: 0.5rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.pecas-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.pecas-selecionadas {
+  padding-top: 0.75rem;
+  border-top: 1px solid #eef0f2;
+}
+
+.pecas-selecionadas-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6c757d;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* Linha de uma peça escolhida: nome, quantidade e remover */
+.peca-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background-color: #f8f9fb;
+  border: 1px solid #e7ebf0;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.peca-item-qtd {
+  width: 90px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 575.98px) {
+  .pecas-section,
+  .observacoes-section {
+    padding: 1rem;
+  }
+}

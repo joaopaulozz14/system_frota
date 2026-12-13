@@ -1,61 +1,66 @@
-import { useMemo, useState } from "react";
-import {  pecas } from "../data/banco";
-import { PencilSquare, TrashFill } from "react-bootstrap-icons";
-function TablePecas() {
-  const [paginaAtual, setPaginaAtual] = useState(1);
-  const itensPorPagina = 10;
-  const inicio = (paginaAtual - 1) * itensPorPagina;
-  const fim = inicio + itensPorPagina;
-  const pecasPagina = pecas.slice(inicio, fim);
+import { BoxArrowInDown, PencilSquare, TrashFill } from "react-bootstrap-icons";
+import { useFrota } from "../data/frotaContext";
+import type { PecaType } from "../types/pecaType";
+import { corStatusPeca, formatarMoeda } from "../utils/formatadores";
+import { usePaginacao } from "../utils/usePaginacao";
+import Paginacao from "./paginacao";
 
-  const totalNumeroPaginacao = Math.ceil(pecas.length / itensPorPagina);
-  const numeroPaginacao = useMemo(() => {
-    return Array.from({ length: totalNumeroPaginacao }, (_, i) => i + 1);
-  }, [totalNumeroPaginacao]);
+type TablePecasProps = {
+  pecas: PecaType[];
+  onEditar: (peca: PecaType) => void;
+  onExcluir: (peca: PecaType) => void;
+  onEstoque: (peca: PecaType) => void;
+  /** Sem permissão (perfil MECANICO), a coluna de ações não aparece */
+  podeGerenciar: boolean;
+};
+
+function TablePecas({ pecas, onEditar, onExcluir, onEstoque, podeGerenciar }: TablePecasProps) {
+  const { config } = useFrota();
+  const { itens, paginaAtual, totalPaginas, setPagina } = usePaginacao(
+    pecas,
+    config.itensPorPagina,
+  );
 
   return (
     <div className="bg-white p-3 rounded shadow-sm">
-      <table className="table table-responsive text-center align-middle table-hover">
-        <colgroup>
-          <col style={{ width: "20px" }} />
-          <col style={{ width: "60px" }} />
-          <col style={{ width: "150px" }} />
-          <col style={{ width: "20px" }} />
-          <col style={{ width: "50px" }} />
-          <col style={{ width: "60px" }} />
-          <col style={{ width: "60px" }} />
-          <col style={{ width: "50px" }} />
-        </colgroup>
-        <thead>
-          <tr>
-            <th>Peça</th>
-            <th>Código</th>
-            <th>Aplicação</th>
-            <th>Fabricante</th>
-            <th>Categoria</th>
-            <th>Valor</th>
-            <th>Status</th>
-            <th>Ação</th>
-          </tr>
-        </thead>
-        <tbody>
-          {pecasPagina.map((peca) => {
-            return (
-              <tr key={peca.id} className="text-ellipsis">
-                <td className="text-ellipsis" title={peca.nome}> {peca.nome}</td>
-                <td title={peca.codigo}>{peca.codigo}</td>
-                {/* <td  className="text-ellipsis" title={peca.descricao}>
-                  {peca.descricao}
-                </td> */}
-                 <td className="text-center">
-                  {peca.aplicacao === undefined ? (
-                    <span className="text-muted form-select form-select-sm">
-                      Nenhuma peça
-                    </span>
+      <div className="table-responsive">
+        <table className="table tabela-larga text-center align-middle table-hover mb-3">
+          <thead>
+            <tr>
+              <th>Peça</th>
+              <th>Código</th>
+              <th>Aplicação</th>
+              <th>Fabricante</th>
+              <th>Categoria</th>
+              <th>Valor</th>
+              <th>Estoque</th>
+              <th>Status</th>
+              {podeGerenciar && <th>Ação</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {itens.length === 0 && (
+              <tr>
+                <td colSpan={podeGerenciar ? 9 : 8} className="text-muted py-4">
+                  Nenhuma peça encontrada
+                </td>
+              </tr>
+            )}
+            {itens.map((peca) => (
+              <tr key={peca.id}>
+                <td className="text-ellipsis text-start" title={peca.nome}>
+                  {peca.nome}
+                </td>
+                <td className="text-nowrap" title={peca.codigo}>
+                  {peca.codigo}
+                </td>
+                <td>
+                  {!peca.aplicacao?.length ? (
+                    <span className="text-muted small">Nenhuma aplicação</span>
                   ) : (
-                    <select className="form-select form-select-sm text-ellipsis">
+                    <select className="form-select form-select-sm" aria-label="Aplicação">
                       {peca.aplicacao.map((p) => (
-                        <option key={p.id} value={p.id} style={{textAlign: "center"}}>
+                        <option key={p.modelo} value={p.modelo}>
                           {p.modelo}
                         </option>
                       ))}
@@ -64,54 +69,51 @@ function TablePecas() {
                 </td>
                 <td>{peca.fabricante}</td>
                 <td>{peca.categoria}</td>
-
-                <td>R$ {peca.valor}</td>
+                <td className="text-nowrap">{formatarMoeda(peca.valor)}</td>
+                <td className="text-nowrap">
+                  {peca.quantidade} {peca.unidade}
+                </td>
                 <td className="status-cell">
-                  <span
-                    className={`badge ${
-                      peca.status === "Esgotado"
-                        ? "bg-danger"
-                        : peca.status === "Em estoque"
-                        ? "bg-success"
-                        : "bg-warning"
-                    }`}
-                  >
-                    {peca.status}
-                  </span>
+                  <span className={`badge ${corStatusPeca(peca.status)}`}>{peca.status}</span>
                 </td>
-                <td>
-                  <PencilSquare
-                    size={15}
-                    color="#828282"
-                    className="text-primary"
-                    style={{ cursor: "pointer" }}
-                  />
-                  <TrashFill
-                    size={15}
-                    color="#828282"
-                    className="ms-3 text-primary"
-                    style={{ cursor: "pointer" }}
-                  />
-                </td>
+                {podeGerenciar && (
+                  <td className="text-nowrap">
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm text-secondary p-1"
+                      title="Movimentar estoque"
+                      aria-label={`Movimentar estoque de ${peca.nome}`}
+                      onClick={() => onEstoque(peca)}
+                    >
+                      <BoxArrowInDown size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm text-secondary p-1 ms-1"
+                      title="Editar"
+                      aria-label={`Editar ${peca.nome}`}
+                      onClick={() => onEditar(peca)}
+                    >
+                      <PencilSquare size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm text-danger p-1 ms-1"
+                      title="Excluir"
+                      aria-label={`Excluir ${peca.nome}`}
+                      onClick={() => onExcluir(peca)}
+                    >
+                      <TrashFill size={15} />
+                    </button>
+                  </td>
+                )}
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-      <nav className="d-flex justify-content-center align-items-center">
-        {numeroPaginacao.map((num) => (
-          <button
-            key={num}
-            onClick={() => setPaginaAtual(num)}
-            className={`btn btn-sm me-2 ${
-              paginaAtual === num ? "btn-primary" : "btn-outline-primary"
-            }`}
-          >
-            {num}
-          </button>
-        ))}
-      </nav>
+      <Paginacao paginaAtual={paginaAtual} totalPaginas={totalPaginas} onMudar={setPagina} />
     </div>
   );
 }

@@ -1,111 +1,187 @@
-import { pecas } from "../../data/banco";
-
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Archive,
   Box,
   ExclamationTriangleFill,
   FileEarmarkCheckFill,
+  Search,
 } from "react-bootstrap-icons";
-import { Button } from "react-bootstrap";
+import { Button, Form, InputGroup } from "react-bootstrap";
 import TablePecas from "../../components/tablePecas";
-import "./listaPecas.css";
-function ListaPecas() {
+import ResumoCards from "../../components/resumoCards";
+import PecaModal from "../../components/pecaModal";
+import EstoqueModal from "../../components/estoqueModal";
+import ConfirmarModal from "../../components/confirmarModal";
+import { useFrota } from "../../data/frotaContext";
+import { useAuth } from "../../auth/authContext";
+import type { PecaType } from "../../types/pecaType";
+
+function ConteudoListaPecas({ buscaInicial }: { buscaInicial: string }) {
+  const { pecas, excluirPeca, notificar } = useFrota();
+  const { podeGerenciar } = useAuth();
+  const [busca, setBusca] = useState(buscaInicial);
+  const [status, setStatus] = useState("");
+  const [categoria, setCategoria] = useState("");
+
+  // null = fechado; undefined dentro do objeto = cadastro novo
+  const [editando, setEditando] = useState<{ peca?: PecaType } | null>(null);
+  const [movimentando, setMovimentando] = useState<PecaType | null>(null);
+  const [excluindo, setExcluindo] = useState<PecaType | null>(null);
+
+  const contarPorStatus = (s: string) => pecas.filter((p) => p.status === s).length;
+  const categorias = [...new Set(pecas.map((p) => p.categoria))].sort();
+
+  const termo = busca.trim().toLowerCase();
+  const filtradas = pecas.filter(
+    (p) =>
+      (!status || p.status === status) &&
+      (!categoria || p.categoria === categoria) &&
+      (!termo ||
+        [p.nome, p.codigo, p.fabricante].some((c) => c.toLowerCase().includes(termo))),
+  );
+
+  const confirmarExclusao = async () => {
+    if (!excluindo) return;
+    const resultado = await excluirPeca(excluindo.id);
+    if (resultado.ok) notificar("Peça excluída");
+    else notificar(resultado.motivo, "danger");
+    setExcluindo(null);
+  };
+
   return (
-    <div className="container bg-light pb-3">
-      <div className="row g-3 mb-4 pt-4">
-        <div className="col-md-3" style={{ cursor: "pointer" }}>
-          <div className="card px-2 shadow-sm cursor-pointer">
-            <div className="card-body d-flex justify-content-between align-items-center">
-              <div>
-                <h6 className="card-title text-muted">Total de Peças</h6>
-                <h4 className="fw-bold">{pecas.length}</h4>
-              </div>
-              <div className="rounded-5 p-3 " style={{ background: "#DBEAFE" }}>
-                <Box size={25} className="text-primary" />
-              </div>
-            </div>
-          </div>
-        </div>
+    <div className="container-fluid px-3 px-md-4 py-4">
+      <ResumoCards
+        filtroAtivo={status}
+        onSelecionar={(f) => setStatus(f === status ? "" : f)}
+        cards={[
+          {
+            titulo: "Total de Peças",
+            valor: pecas.length,
+            filtro: "",
+            fundoIcone: "#DBEAFE",
+            icone: <Box size={25} className="text-primary" />,
+          },
+          {
+            titulo: "Em Estoque",
+            valor: contarPorStatus("Em estoque"),
+            filtro: "Em estoque",
+            cor: "success",
+            fundoIcone: "#DCFCE7",
+            icone: <FileEarmarkCheckFill size={25} className="text-success" />,
+          },
+          {
+            titulo: "Baixo Estoque",
+            valor: contarPorStatus("Baixo estoque"),
+            filtro: "Baixo estoque",
+            cor: "warning",
+            fundoIcone: "#FFEDD5",
+            icone: <ExclamationTriangleFill size={25} className="text-warning" />,
+          },
+          {
+            titulo: "Esgotado",
+            valor: contarPorStatus("Esgotado"),
+            filtro: "Esgotado",
+            cor: "danger",
+            fundoIcone: "#FCDCDC",
+            icone: <Archive size={25} className="text-danger" />,
+          },
+        ]}
+      />
 
-        <div className="col-md-3" style={{ cursor: "pointer" }}>
-          <div className="card px-2 shadow-sm cursor-pointer border-success">
-            <div className="card-body d-flex justify-content-between align-items-center">
-              <div>
-                <h6 className="card-title text-muted">Em Estoque</h6>
-                <h4 className="fw-bold text-success">
-                  {pecas.filter((peca) => peca.status === "Em estoque").length}
-                </h4>
-              </div>
-              <div className="rounded-5 p-3 " style={{ background: "#DCFCE7" }}>
-                <FileEarmarkCheckFill
-                  size={25}
-                  color="green"
-                  className="text-primary"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="col-md-3" style={{ cursor: "pointer" }}>
-          <div className="card px-2 shadow-sm cursor-pointer border-warning">
-            <div className="card-body d-flex justify-content-between align-items-center">
-              <div>
-                <h6 className="card-title text-muted">Baixo Estoque</h6>
-                <h4 className="fw-bold text-warning">
-                  {
-                    pecas.filter((peca) => peca.status === "Baixo estoque")
-                      .length
-                  }
-                </h4>
-              </div>
-              <div className="rounded-5 p-3" style={{ background: "#FFEDD5" }}>
-                <ExclamationTriangleFill
-                  size={25}
-                  color="#FBBC09"
-                  className="text-primary"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="col-md-3" style={{ cursor: "pointer" }}>
-          <div className="card px-2 text-center shadow-sm border-danger">
-            <div className="card-body d-flex justify-content-between align-items-center">
-              <div>
-                <h6 className="card-title text-muted">Esgotado</h6>
-                <h4 className="fw-bold text-danger">
-                  {
-                    pecas.filter((peca) => peca.status === "Esgotado")
-                      .length
-                  }
-                </h4>
-              </div>
-              <div className="rounded-5 p-3 " style={{ background: "#FCDCDC" }}>
-                <Archive size={25} color="red" className="text-primary" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="d-flex justify-content-between align-items-center">
+      <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
         <div>
-          <h6 className="fw-bold">Lista de Peças</h6>
-          <p>Gerencie seus itens de estoque e níveis de inventário</p>
+          <h6 className="fw-bold mb-1">Lista de Peças</h6>
+          <p className="text-muted mb-0">
+            Gerencie seus itens de estoque e níveis de inventário
+          </p>
         </div>
 
-        <div>
-          <Button variant="primary" className="mb-3">
-            + Adicionar OS
+        {podeGerenciar && (
+          <Button variant="primary" className="flex-shrink-0" onClick={() => setEditando({})}>
+            + Adicionar Peça
           </Button>
+        )}
+      </div>
+
+      <div className="row g-2 mb-3">
+        <div className="col-12 col-md-6">
+          <InputGroup>
+            <InputGroup.Text>
+              <Search />
+            </InputGroup.Text>
+            <Form.Control
+              placeholder="Buscar por nome, código ou fabricante"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              aria-label="Buscar peça"
+            />
+          </InputGroup>
+        </div>
+        <div className="col-6 col-md-3">
+          <Form.Select
+            value={categoria}
+            onChange={(e) => setCategoria(e.target.value)}
+            aria-label="Filtrar por categoria"
+          >
+            <option value="">Todas as categorias</option>
+            {categorias.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </Form.Select>
+        </div>
+        <div className="col-6 col-md-3">
+          <Form.Select
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+            aria-label="Filtrar por status"
+          >
+            <option value="">Todos os status</option>
+            <option value="Em estoque">Em estoque</option>
+            <option value="Baixo estoque">Baixo estoque</option>
+            <option value="Esgotado">Esgotado</option>
+          </Form.Select>
         </div>
       </div>
 
-      <TablePecas />
+      <TablePecas
+        pecas={filtradas}
+        onEditar={(peca) => setEditando({ peca })}
+        onExcluir={setExcluindo}
+        onEstoque={setMovimentando}
+        podeGerenciar={podeGerenciar}
+      />
+
+      {editando && <PecaModal peca={editando.peca} onFechar={() => setEditando(null)} />}
+      {movimentando && (
+        <EstoqueModal peca={movimentando} onFechar={() => setMovimentando(null)} />
+      )}
+      <ConfirmarModal
+        show={!!excluindo}
+        titulo="Excluir peça"
+        mensagem={
+          <>
+            Tem certeza que deseja excluir <strong>{excluindo?.nome}</strong>?
+          </>
+        }
+        textoConfirmar="Excluir"
+        onConfirmar={confirmarExclusao}
+        onCancelar={() => setExcluindo(null)}
+      />
     </div>
   );
+}
+
+/**
+ * A pesquisa global abre esta página com ?busca=CODIGO.
+ * A `key` faz a tela reiniciar com a nova busca mesmo se ela já estiver aberta.
+ */
+function ListaPecas() {
+  const [searchParams] = useSearchParams();
+  const busca = searchParams.get("busca") ?? "";
+  return <ConteudoListaPecas key={busca} buscaInicial={busca} />;
 }
 
 export default ListaPecas;

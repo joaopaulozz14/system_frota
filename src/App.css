@@ -1,14 +1,176 @@
-body {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-a {
-    text-decoration: none;
+/* ===== Base ===== */
+html,
+body,
+#root {
+  min-height: 100%;
 }
 
-li {
-    list-style: none;
+body {
+  margin: 0;
+  background-color: var(--bs-light);
+}
+
+a {
+  text-decoration: none;
+}
+
+/* ===== Layout: menu lateral + conteúdo ===== */
+:root {
+  --sidebar-largura: 250px;
+  --topbar-altura: 76px;
+}
+
+.app-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--sidebar-largura);
+  height: 100vh;
+  background-color: #fff;
+  border-right: 1px solid var(--bs-border-color);
+  z-index: 1030;
+  overflow-y: auto;
+}
+
+.app-main {
+  min-height: 100vh;
+  min-width: 0;
+  background-color: var(--bs-light);
+}
+
+/* Em telas grandes o menu fica fixo e o conteúdo começa depois dele.
+   Abaixo de 992px o menu some e vira o botão ☰ na barra superior. */
+@media (min-width: 992px) {
+  .app-main {
+    margin-left: var(--sidebar-largura);
+  }
+}
+
+.app-topbar {
+  position: sticky;
+  top: 0;
+  height: var(--topbar-altura);
+  z-index: 1020;
+}
+
+.app-offcanvas {
+  --bs-offcanvas-width: var(--sidebar-largura);
+}
+
+/* ===== Menu lateral ===== */
+.sidebar-brand {
+  height: var(--topbar-altura);
+}
+
+.sidebar-secao {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.4rem;
+  color: var(--bs-secondary-color);
+}
+
+.sidebar-link:hover {
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-emphasis-color);
+}
+
+.sidebar-link.active {
+  background-color: #e7f1ff;
+  color: var(--bs-primary);
+  font-weight: 600;
+}
+
+.sidebar-link.disabled {
+  opacity: 0.55;
+}
+
+.sidebar-avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 0.9rem;
+}
+
+/* ===== Login ===== */
+.login-pagina {
+  background: linear-gradient(135deg, #e7f1ff 0%, var(--bs-light) 60%);
+}
+
+.login-card {
+  max-width: 420px;
+}
+
+.login-icone {
+  width: 56px;
+  height: 56px;
+}
+
+/* ===== Cards de resumo (OS e Peças) ===== */
+.resumo-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+}
+
+.resumo-card-botao {
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.resumo-card-botao:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--bs-box-shadow) !important;
+}
+
+.resumo-card-ativo {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+/* Listas do dashboard: rolam por dentro em vez de esticar o card */
+.dashboard-lista {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+/* ===== Tabelas ===== */
+/* Em telas pequenas as tabelas rolam na horizontal em vez de espremer as colunas */
+.tabela-larga {
+  min-width: 900px;
+}
+
+.text-ellipsis {
+  max-width: 250px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-cell {
+  white-space: nowrap;
+  text-align: center;
+}
+
+.status-cell .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 100px; /* largura do maior texto "Em andamento" */
+  padding: 0.4em 0.6em;
+}
+
+.cursor-pointer {
+  cursor: pointer;
 }

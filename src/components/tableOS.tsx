@@ -1,115 +1,88 @@
-import { useMemo, useState } from "react";
-import { onibus, ordensDeServico, pecas } from "../data/banco";
 import { useNavigate } from "react-router-dom";
+import { useFrota } from "../data/frotaContext";
+import type { OrdemServicoType } from "../types/ordemServicoType";
+import { corStatusOS, formatarData, formatarKm } from "../utils/formatadores";
+import { usePaginacao } from "../utils/usePaginacao";
+import Paginacao from "./paginacao";
 
-function TableOS() {
-  const [paginaAtual, setPaginaAtual] = useState(1);
-  const itensPorPagina = 10;
-  const inicio = (paginaAtual - 1) * itensPorPagina;
-  const fim = inicio + itensPorPagina;
-  const osPagina = ordensDeServico.slice(inicio, fim);
-
-  const totalNumeroPaginacao = Math.ceil(
-    ordensDeServico.length / itensPorPagina,
-  );
-  const numeroPaginacao = useMemo(() => {
-    return Array.from({ length: totalNumeroPaginacao }, (_, i) => i + 1);
-  }, [totalNumeroPaginacao]);
-
+function TableOS({ ordens }: { ordens: OrdemServicoType[] }) {
+  const { onibus, pecas, config } = useFrota();
   const navigate = useNavigate();
+  const { itens, paginaAtual, totalPaginas, setPagina } = usePaginacao(
+    ordens,
+    config.itensPorPagina,
+  );
+
   return (
     <div className="bg-white p-3 rounded shadow-sm">
-      <table className="table table-responsive text-center align-middle table-hover">
-        <colgroup>
-          <col style={{ width: "20px" }} />
-          <col style={{ width: "60px" }} />
-          <col style={{ width: "250px" }} />
-          <col style={{ width: "140px" }} />
-          <col style={{ width: "50px" }} />
-          <col style={{ width: "60px" }} />
-          <col style={{ width: "60px" }} />
-          <col style={{ width: "50px" }} />
-        </colgroup>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Ônibus</th>
-            <th>Descrição</th>
-            <th>Peças</th>
-            <th>Status</th>
-            <th>KM</th>
-            <th>Abertura</th>
-            <th>Fechamento</th>
-          </tr>
-        </thead>
-        <tbody>
-          {osPagina.map((os) => {
-            const bus = onibus.find((o) => o.id === os.onibus_id);
-            const pecasDaOS = os.pecas.map((item) => ({
-              ...item,
-              info: pecas.find((p) => p.id === item.peca_id),
-            }));
-            return (
-              <tr
-                key={os.id}
-                onClick={() => navigate(`/os/${os.id}`)}
-                style={{ cursor: "pointer" }}
-              >
-                <td>{os.id}</td>
-                <td>{bus?.placa ?? "-"}</td>
-                <td className="text-ellipsis" title={os.descricao}>
-                  {os.descricao}
+      <div className="table-responsive">
+        <table className="table tabela-larga text-center align-middle table-hover mb-3">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Ônibus</th>
+              <th>Descrição</th>
+              <th>Peças</th>
+              <th>Status</th>
+              <th>KM</th>
+              <th>Abertura</th>
+              <th>Fechamento</th>
+            </tr>
+          </thead>
+          <tbody>
+            {itens.length === 0 && (
+              <tr>
+                <td colSpan={8} className="text-muted py-4">
+                  Nenhuma OS encontrada
                 </td>
-                <td>
-                  {pecasDaOS.length === 0 ? (
-                    <span className="text-muted form-select form-select-sm">
-                      Nenhuma peça
-                    </span>
-                  ) : (
-                    <select className="form-select form-select-sm">
-                      {pecasDaOS.map((p) => (
-                        <option key={p.peca_id} value={p.peca_id}>
-                          {p.info?.nome} ({p.quantidade})
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </td>
-                <td className="status-cell">
-                  <span
-                    className={`badge ${
-                      os.status === "Fechado"
-                        ? "bg-danger"
-                        : os.status === "Aberto"
-                          ? "bg-success"
-                          : "bg-warning"
-                    }`}
-                  >
-                    {os.status}
-                  </span>
-                </td>
-                <td>{os.km_registrado}</td>
-                <td>{os.data_abertura}</td>
-                <td>{os.data_fechamento || "-"}</td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            )}
+            {itens.map((os) => {
+              const bus = onibus.find((o) => o.id === os.onibus_id);
+              return (
+                <tr
+                  key={os.id}
+                  onClick={() => navigate(`/os/${os.id}`)}
+                  className="cursor-pointer"
+                >
+                  <td>{os.id}</td>
+                  <td className="text-nowrap">{bus?.placa ?? "-"}</td>
+                  <td className="text-ellipsis text-start" title={os.descricao}>
+                    {os.descricao}
+                  </td>
+                  <td>
+                    {os.pecas.length === 0 ? (
+                      <span className="text-muted small">Nenhuma peça</span>
+                    ) : (
+                      <select
+                        className="form-select form-select-sm"
+                        aria-label="Peças da OS"
+                        // impede que abrir a lista de peças também abra a OS
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {os.pecas.map((p) => (
+                          <option key={p.peca_id} value={p.peca_id}>
+                            {pecas.find((x) => x.id === p.peca_id)?.nome ?? "Peça removida"} (
+                            {p.quantidade})
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </td>
+                  <td className="status-cell">
+                    <span className={`badge ${corStatusOS(os.status)}`}>{os.status}</span>
+                  </td>
+                  <td className="text-nowrap">{formatarKm(os.km_registrado)}</td>
+                  <td>{formatarData(os.data_abertura)}</td>
+                  <td>{formatarData(os.data_fechamento)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
-      <nav className="d-flex justify-content-center align-items-center">
-        {numeroPaginacao.map((num) => (
-          <button
-            key={num}
-            onClick={() => setPaginaAtual(num)}
-            className={`btn btn-sm me-2 ${
-              paginaAtual === num ? "btn-primary" : "btn-outline-primary"
-            }`}
-          >
-            {num}
-          </button>
-        ))}
-      </nav>
+      <Paginacao paginaAtual={paginaAtual} totalPaginas={totalPaginas} onMudar={setPagina} />
     </div>
   );
 }

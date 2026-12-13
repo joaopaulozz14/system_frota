@@ -1,114 +1,158 @@
 import { useState } from "react";
-import { Nav, Navbar, Container } from "react-bootstrap";
+import { Offcanvas } from "react-bootstrap";
 import {
+  BoxArrowRight,
   House,
   Gear,
+  Key,
   People,
   Truck,
   Paperclip,
   Tools,
-} from "react-bootstrap-icons"; // Opcional: para ícones
+} from "react-bootstrap-icons";
 import { NavLink } from "react-router-dom";
+import { useFrota } from "../data/frotaContext";
+import { useAuth } from "../auth/authContext";
+import TrocarSenhaModal from "./trocarSenhaModal";
 
-const NavBar = () => {
-  const [show, setShow] = useState(false);
+type NavBarProps = {
+  /** Controla o menu em telas pequenas (aberto pelo botão ☰ da barra superior) */
+  show: boolean;
+  onClose: () => void;
+};
 
-  const handleClose = () => setShow(false);
-  const handleShow = () => setShow(true);
+const linksPrincipais = [
+  { to: "/", label: "Dashboard", icone: <House />, end: true },
+  { to: "/onibus", label: "Veículos", icone: <Truck /> },
+  { to: "/os", label: "OS", icone: <Paperclip /> },
+  { to: "/pecas", label: "Lista de Peças", icone: <Tools /> },
+];
+
+const linksConfiguracoes = [
+  { to: "/sistema", label: "Sistema", icone: <Gear /> },
+  { to: "/usuarios", label: "Usuários", icone: <People /> },
+];
+
+const iniciais = (nome: string) =>
+  nome
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0].toUpperCase())
+    .join("");
+
+function ConteudoMenu({ onNavigate }: { onNavigate?: () => void }) {
+  const { config, usuarioAtual } = useFrota();
+  const { ehAdmin, sair } = useAuth();
+  const [trocandoSenha, setTrocandoSenha] = useState(false);
 
   return (
-    <>
-      <Navbar
-        className="position-fixed vh-100 bg-white border-end"
-        style={{ width: "250px", left: 0, top: 0}}
+    <div className="d-flex flex-column h-100 px-3">
+      <NavLink
+        to="/"
+        onClick={onNavigate}
+        className="sidebar-brand d-flex align-items-center justify-content-center text-center fw-bold text-secondary border-bottom mb-3"
       >
-        <Container className="flex-column vh-100 justify-content-start align-items-start">
-          <Navbar.Brand
-            href="#home"
-            className=" w-100 text-center text-secondary d-flex align-items-center justify-content-center fw-bold "
-            style={{ height: "76px" }}
+        {config.nomeOrganizacao}
+      </NavLink>
+
+      <nav className="d-flex flex-column gap-1">
+        <div className="sidebar-secao text-secondary fw-bold mb-2">
+          Menu principal
+        </div>
+        {linksPrincipais.map((link) => (
+          <NavLink
+            key={link.to}
+            to={link.to}
+            end={link.end}
+            onClick={onNavigate}
+            className="sidebar-link"
           >
-            Prefeitura de Corumbá
-          </Navbar.Brand>
+            {link.icone} {link.label}
+          </NavLink>
+        ))}
+      </nav>
 
-          <div className="w-100 border-top border-black mb-3"></div>
+      {/* Usuários e configurações: só ADMIN */}
+      {ehAdmin && (
+        <nav className="d-flex flex-column gap-1 mt-4">
+          <div className="sidebar-secao text-secondary fw-bold mb-2">
+            Configurações
+          </div>
+          {linksConfiguracoes.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              onClick={onNavigate}
+              className="sidebar-link"
+            >
+              {link.icone} {link.label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
 
-          <Nav className="flex-column">
+      {usuarioAtual && (
+        <div className="mt-auto py-3 border-top">
+          <div className="d-flex align-items-center gap-2 mb-2">
             <div
-              className="mb-3 text-secondary fw-bold"
-              style={{ fontSize: "14px" }}
+              className="sidebar-avatar rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0"
+              aria-hidden="true"
             >
-              Menu principal
+              {iniciais(usuarioAtual.nome)}
             </div>
-            <Nav.Link
-              href="/"
-              className="d-flex align-items-center justify-content-start ms-2 gap-2"
-            >
-              <House /> Dashboard
-            </Nav.Link>
-            <Nav.Link
-              as={NavLink}
-              to="/onibus"
-              className="d-flex align-items-center justify-content-start ms-2 gap-2"
-            >
-              <Truck /> Veículos
-            </Nav.Link>
-            <Nav.Link
-              as={NavLink}
-              to="/os"
-              className="d-flex align-items-center justify-content-start ms-2 gap-2"
-            >
-              <Paperclip /> OS
-            </Nav.Link>
-
-            <Nav.Link
-              as={NavLink}
-              to="/pecas"
-              className="d-flex align-items-center justify-content-start ms-2 gap-2"
-            >
-              <Tools /> Lista de Peças
-            </Nav.Link>
-          </Nav>
-
-          <Nav className="flex-column">
-            <div
-              className="mb-3 mt-4 text-secondary fw-bold"
-              style={{ fontSize: "14px" }}
-            >
-              Configurações
-            </div>
-            <Nav.Link
-              href="/home"
-              className="d-flex align-items-center justify-content-start ms-2 gap-2"
-            >
-              <Gear /> Sistema
-            </Nav.Link>
-            <Nav.Link
-              href="/vehicles"
-              className="d-flex align-items-center justify-content-start ms-2 gap-2"
-            >
-              <People /> Usuários{" "}
-            </Nav.Link>
-          </Nav>
-
-          <div className="w-100 mt-auto mb-3 d-flex align-items-center flex-row border-top pt-3 border-black">
-            <img
-              src=""
-              alt="profile image"
-              className="rounded-circle bg-black"
-              width={40}
-              height={40}
-            />
-
-            <div className="d-flex flex-column ms-2 text-secondary">
-              <span className="fw-bold">Juliana Albuquerque</span>
-              <p className="mb-0" style={{ fontSize: "12px" }}>
-                Admin
-              </p>
+            <div className="d-flex flex-column text-secondary min-w-0">
+              <span className="fw-bold text-truncate">{usuarioAtual.nome}</span>
+              <small>{usuarioAtual.perfil}</small>
             </div>
           </div>
-        </Container>
-      </Navbar>
+          <div className="d-flex gap-2">
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary flex-grow-1 d-flex align-items-center justify-content-center gap-1"
+              onClick={() => setTrocandoSenha(true)}
+            >
+              <Key /> Alterar senha
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-danger d-flex align-items-center gap-1"
+              onClick={sair}
+              title="Sair do sistema"
+            >
+              <BoxArrowRight /> Sair
+            </button>
+          </div>
+        </div>
+      )}
+
+      {trocandoSenha && <TrocarSenhaModal onFechar={() => setTrocandoSenha(false)} />}
+    </div>
+  );
+}
+
+const NavBar = ({ show, onClose }: NavBarProps) => {
+  return (
+    <>
+      {/* Telas grandes (≥ 992px): menu fixo à esquerda */}
+      <aside className="app-sidebar d-none d-lg-block">
+        <ConteudoMenu />
+      </aside>
+
+      {/* Telas pequenas: menu escondido, abre deslizando pela esquerda */}
+      <Offcanvas
+        show={show}
+        onHide={onClose}
+        placement="start"
+        className="app-offcanvas d-lg-none"
+      >
+        <Offcanvas.Header closeButton className="pb-0">
+          <Offcanvas.Title className="visually-hidden">Menu</Offcanvas.Title>
+        </Offcanvas.Header>
+        <Offcanvas.Body className="p-0">
+          <ConteudoMenu onNavigate={onClose} />
+        </Offcanvas.Body>
+      </Offcanvas>
     </>
   );
 };
