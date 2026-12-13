@@ -85,7 +85,7 @@ function OS() {
           className="flex-shrink-0"
           onClick={() => navigate("/novaOS")}
         >
-          + Adicionar OS
+          + Nova OS
         </Button>
       </div>
 

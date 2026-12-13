@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagrama ER — Sistema de Frota</title>
+<meta name="claude:search" content="Diagrama entidade-relacionamento do banco MySQL de um sistema de gestão de frota de ônibus. Mostra as dez tabelas com colunas, chaves primárias e estrangeiras, e as ligações em notação pé de galinha entre ônibus, ordens de serviço, usuários, peças e movimentação de estoque. Também lista os enums e as regras de exclusão em cascata. Parecido com um modelo de dados ou ERD.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#e8ebf0);--mut:light-dark(#5b6370,#9aa3b2);--box:light-dark(#fff,#161a22);--zb:light-dark(#f4f5f7,#1b2029);--red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+header,main{max-width:1320px;margin:0 auto;padding:0 20px}
+header{padding-top:32px;border-top:8px solid var(--red)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 10px}
+header p{margin:0 0 20px;max-width:70ch;color:var(--mut)}
+.leg{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 16px;padding:0;list-style:none;font-size:14px}
+.leg li{display:flex;align-items:center;gap:8px}
+.leg i{width:28px;height:8px;border-radius:4px;display:inline-block}
+figure{margin:0 0 32px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:900px;height:auto;font-family:Figtree,system-ui,sans-serif}
+figcaption{font-size:14px;color:var(--mut);margin-top:10px;max-width:80ch}
+.bx{fill:var(--box);stroke:var(--ink);stroke-width:1.5}
+.zb{fill:var(--zb)}
+.red .hd{fill:var(--red)}.blue .hd{fill:var(--blue)}.amber .hd{fill:var(--amber)}.green .hd{fill:var(--green)}
+.tn{font-size:14px;font-weight:800;fill:#fff}.amber .tn{fill:#111}
+.n{font-size:12.5px;fill:var(--ink)}.b{font-weight:800}
+.k{font-size:10px;font-weight:800;fill:var(--red)}
+.ty{font-size:11.5px;fill:var(--mut)}
+.ln{fill:none;stroke:var(--ink);stroke-width:1.6}
+.halo{fill:none;stroke:var(--bg);stroke-width:7}
+.ck{fill:var(--bg);stroke:var(--ink);stroke-width:1.6}
+.lb{font-size:11.5px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px 40px;padding-bottom:48px}
+h2{font-size:20px;margin:0 0 8px;line-height:1.2}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--zb);vertical-align:top}
+th{font-weight:600;color:var(--mut)}
+code{font-size:13px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header>
+<h1>Diagrama de relacionamento do banco</h1>
+<p>Sistema de Frota, MySQL. Gerado a partir de <code>api/prisma/schema.prisma</code> (migração <code>20261212200516_inicial</code>). A ordem de serviço é o centro: liga ônibus, usuários e peças.</p>
+<ul class="leg">
+<li><i style="background:var(--red)"></i>Ônibus e ordens de serviço</li>
+<li><i style="background:var(--blue)"></i>Usuários</li>
+<li><i style="background:var(--amber)"></i>Peças e estoque</li>
+<li><i style="background:var(--green)"></i>Configuração</li>
+</ul>
+</header>
+<main>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 1280 690" role="img" aria-label="Diagrama ER com 10 tabelas: ordem_servico pertence a um onibus e a um usuario autor; observacao e historico_os pertencem a uma OS e a um usuario; os_peca liga OS e peca; movimentacao_estoque pertence a uma peca, a um usuario e opcionalmente a uma OS; peca_aplicacao pertence a uma peca; configuracao é isolada.">
+<g class="red"><rect class="bx" x="20" y="20" width="250" height="280" rx="6"/>
+<path class="hd" d="M20 50V26a6 6 0 0 1 6-6h238a6 6 0 0 1 6 6V50z"/>
+<text class="tn" x="32" y="40">onibus</text>
+<text class="k" x="30" y="69">PK</text>
+<text class="n b" x="68" y="69">id</text>
+<text class="ty" x="260" y="69" text-anchor="end">int</text>
+<rect class="zb" x="21.5" y="76" width="247" height="22"/>
+<text class="k" x="30" y="91">UK</text>
+<text class="n" x="68" y="91">placa</text>
+<text class="ty" x="260" y="91" text-anchor="end">varchar(8)</text>
+<text class="n" x="68" y="113">modelo</text>
+<text class="ty" x="260" y="113" text-anchor="end">varchar(80)</text>
+<rect class="zb" x="21.5" y="120" width="247" height="22"/>
+<text class="n" x="68" y="135">marca</text>
+<text class="ty" x="260" y="135" text-anchor="end">varchar(80)</text>
+<text class="n" x="68" y="157">ano</text>
+<text class="ty" x="260" y="157" text-anchor="end">int</text>
+<rect class="zb" x="21.5" y="164" width="247" height="22"/>
+<text class="n" x="68" y="179">km_atual</text>
+<text class="ty" x="260" y="179" text-anchor="end">int</text>
+<text class="n" x="68" y="201">proxima_revisao</text>
+<text class="ty" x="260" y="201" text-anchor="end">int?</text>
+<rect class="zb" x="21.5" y="208" width="247" height="22"/>
+<text class="n" x="68" y="223">km_ultima_troca_oleo</text>
+<text class="ty" x="260" y="223" text-anchor="end">int?</text>
+<text class="n" x="68" y="245">status</text>
+<text class="ty" x="260" y="245" text-anchor="end">enum</text>
+<rect class="zb" x="21.5" y="252" width="247" height="22"/>
+<text class="n" x="68" y="267">criado_em</text>
+<text class="ty" x="260" y="267" text-anchor="end">datetime</text>
+<text class="n" x="68" y="289">atualizado_em</text>
+<text class="ty" x="260" y="289" text-anchor="end">datetime</text>
+</g>
+<g class="red"><rect class="bx" x="350" y="20" width="250" height="236" rx="6"/>
+<path class="hd" d="M350 50V26a6 6 0 0 1 6-6h238a6 6 0 0 1 6 6V50z"/>
+<text class="tn" x="362" y="40">ordem_servico</text>
+<text class="k" x="360" y="69">PK</text>
+<text class="n b" x="398" y="69">id</text>
+<text class="ty" x="590" y="69" text-anchor="end">int</text>
+<rect class="zb" x="351.5" y="76" width="247" height="22"/>
+<text class="k" x="360" y="91">FK</text>
+<text class="n" x="398" y="91">onibus_id</text>
+<text class="ty" x="590" y="91" text-anchor="end">int</text>
+<text class="k" x="360" y="113">FK</text>
+<text class="n" x="398" y="113">autor_abertura_id</text>
+<text class="ty" x="590" y="113" text-anchor="end">int</text>
+<rect class="zb" x="351.5" y="120" width="247" height="22"/>
+<text class="n" x="398" y="135">descricao</text>
+<text class="ty" x="590" y="135" text-anchor="end">varchar(255)</text>
+<text class="n" x="398" y="157">status</text>
+<text class="ty" x="590" y="157" text-anchor="end">enum</text>
+<rect class="zb" x="351.5" y="164" width="247" height="22"/>
+<text class="n" x="398" y="179">km_registrado</text>
+<text class="ty" x="590" y="179" text-anchor="end">int</text>
+<text class="n" x="398" y="201">data_abertura</text>
+<text class="ty" x="590" y="201" text-anchor="end">datetime</text>
+<rect class="zb" x="351.5" y="208" width="247" height="22"/>
+<text class="n" x="398" y="223">data_fechamento</text>
+<text class="ty" x="590" y="223" text-anchor="end">datetime?</text>
+<text class="n" x="398" y="245">atualizado_em</text>
+<text class="ty" x="590" y="245" text-anchor="end">datetime</text>
+</g>
+<g class="blue"><rect class="bx" x="350" y="320" width="250" height="214" rx="6"/>
+<path class="hd" d="M350 350V326a6 6 0 0 1 6-6h238a6 6 0 0 1 6 6V350z"/>
+<text class="tn" x="362" y="340">usuario</text>
+<text class="k" x="360" y="369">PK</text>
+<text class="n b" x="398" y="369">id</text>
+<text class="ty" x="590" y="369" text-anchor="end">int</text>
+<rect class="zb" x="351.5" y="376" width="247" height="22"/>
+<text class="k" x="360" y="391">UK</text>
+<text class="n" x="398" y="391">email</text>
+<text class="ty" x="590" y="391" text-anchor="end">varchar(160)</text>
+<text class="n" x="398" y="413">nome</text>
+<text class="ty" x="590" y="413" text-anchor="end">varchar(120)</text>
+<rect class="zb" x="351.5" y="420" width="247" height="22"/>
+<text class="n" x="398" y="435">senha_hash</text>
+<text class="ty" x="590" y="435" text-anchor="end">varchar(100)</text>
+<text class="n" x="398" y="457">perfil</text>
+<text class="ty" x="590" y="457" text-anchor="end">enum</text>
+<rect class="zb" x="351.5" y="464" width="247" height="22"/>
+<text class="n" x="398" y="479">ativo</text>
+<text class="ty" x="590" y="479" text-anchor="end">boolean</text>
+<text class="n" x="398" y="501">criado_em</text>
+<text class="ty" x="590" y="501" text-anchor="end">datetime</text>
+<rect class="zb" x="351.5" y="508" width="247" height="22"/>
+<text class="n" x="398" y="523">atualizado_em</text>
+<text class="ty" x="590" y="523" text-anchor="end">datetime</text>
+</g>
+<g class="red"><rect class="bx" x="20" y="340" width="250" height="148" rx="6"/>
+<path class="hd" d="M20 370V346a6 6 0 0 1 6-6h238a6 6 0 0 1 6 6V370z"/>
+<text class="tn" x="32" y="360">observacao</text>
+<text class="k" x="30" y="389">PK</text>
+<text class="n b" x="68" y="389">id</text>
+<text class="ty" x="260" y="389" text-anchor="end">int</text>
+<rect class="zb" x="21.5" y="396" width="247" height="22"/>
+<text class="k" x="30" y="411">FK</text>
+<text class="n" x="68" y="411">os_id</text>
+<text class="ty" x="260" y="411" text-anchor="end">int</text>
+<text class="k" x="30" y="433">FK</text>
+<text class="n" x="68" y="433">usuario_id</text>
+<text class="ty" x="260" y="433" text-anchor="end">int</text>
+<rect class="zb" x="21.5" y="440" width="247" height="22"/>
+<text class="n" x="68" y="455">texto</text>
+<text class="ty" x="260" y="455" text-anchor="end">text</text>
+<text class="n" x="68" y="477">data</text>
+<text class="ty" x="260" y="477" text-anchor="end">datetime</text>
+</g>
+<g class="red"><rect class="bx" x="20" y="520" width="250" height="148" rx="6"/>
+<path class="hd" d="M20 550V526a6 6 0 0 1 6-6h238a6 6 0 0 1 6 6V550z"/>
+<text class="tn" x="32" y="540">historico_os</text>
+<text class="k" x="30" y="569">PK</text>
+<text class="n b" x="68" y="569">id</text>
+<text class="ty" x="260" y="569" text-anchor="end">int</text>
+<rect class="zb" x="21.5" y="576" width="247" height="22"/>
+<text class="k" x="30" y="591">FK</text>
+<text class="n" x="68" y="591">os_id</text>
+<text class="ty" x="260" y="591" text-anchor="end">int</text>
+<text class="k" x="30" y="613">FK</text>
+<text class="n" x="68" y="613">usuario_id</text>
+<text class="ty" x="260" y="613" text-anchor="end">int</text>
+<rect class="zb" x="21.5" y="620" width="247" height="22"/>
+<text class="n" x="68" y="635">acao</text>
+<text class="ty" x="260" y="635" text-anchor="end">varchar(160)</text>
+<text class="n" x="68" y="657">data</text>
+<text class="ty" x="260" y="657" text-anchor="end">datetime</text>
+</g>
+<g class="amber"><rect class="bx" x="680" y="20" width="250" height="104" rx="6"/>
+<path class="hd" d="M680 50V26a6 6 0 0 1 6-6h238a6 6 0 0 1 6 6V50z"/>
+<text class="tn" x="692" y="40">os_peca</text>
+<text class="k" x="690" y="69">PK FK</text>
+<text class="n b" x="728" y="69">os_id</text>
+<text class="ty" x="920" y="69" text-anchor="end">int</text>
+<rect class="zb" x="681.5" y="76" width="247" height="22"/>
+<text class="k" x="690" y="91">PK FK</text>
+<text class="n b" x="728" y="91">peca_id</text>
+<text class="ty" x="920" y="91" text-anchor="end">int</text>
+<text class="n" x="728" y="113">quantidade</text>
+<text class="ty" x="920" y="113" text-anchor="end">int</text>
+</g>
+<g class="amber"><rect class="bx" x="680" y="320" width="250" height="214" rx="6"/>
+<path class="hd" d="M680 350V326a6 6 0 0 1 6-6h238a6 6 0 0 1 6 6V350z"/>
+<text class="tn" x="692" y="340">movimentacao_estoque</text>
+<text class="k" x="690" y="369">PK</text>
+<text class="n b" x="728" y="369">id</text>
+<text class="ty" x="920" y="369" text-anchor="end">int</text>
+<rect class="zb" x="681.5" y="376" width="247" height="22"/>
+<text class="k" x="690" y="391">FK</text>
+<text class="n" x="728" y="391">os_id</text>
+<text class="ty" x="920" y="391" text-anchor="end">int?</text>
+<text class="k" x="690" y="413">FK</text>
+<text class="n" x="728" y="413">usuario_id</text>
+<text class="ty" x="920" y="413" text-anchor="end">int</text>
+<rect class="zb" x="681.5" y="420" width="247" height="22"/>
+<text class="k" x="690" y="435">FK</text>
+<text class="n" x="728" y="435">peca_id</text>
+<text class="ty" x="920" y="435" text-anchor="end">int</text>
+<text class="n" x="728" y="457">tipo</text>
+<text class="ty" x="920" y="457" text-anchor="end">enum</text>
+<rect class="zb" x="681.5" y="464" width="247" height="22"/>
+<text class="n" x="728" y="479">quantidade</text>
+<text class="ty" x="920" y="479" text-anchor="end">int</text>
+<text class="n" x="728" y="501">observacao</text>
+<text class="ty" x="920" y="501" text-anchor="end">varchar(255)?</text>
+<rect class="zb" x="681.5" y="508" width="247" height="22"/>
+<text class="n" x="728" y="523">data</text>
+<text class="ty" x="920" y="523" text-anchor="end">datetime</text>
+</g>
+<g class="amber"><rect class="bx" x="1010" y="20" width="250" height="302" rx="6"/>
+<path class="hd" d="M1010 50V26a6 6 0 0 1 6-6h238a6 6 0 0 1 6 6V50z"/>
+<text class="tn" x="1022" y="40">peca</text>
+<text class="k" x="1020" y="69">PK</text>
+<text class="n b" x="1058" y="69">id</text>
+<text class="ty" x="1250" y="69" text-anchor="end">int</text>
+<rect class="zb" x="1011.5" y="76" width="247" height="22"/>
+<text class="k" x="1020" y="91">UK</text>
+<text class="n" x="1058" y="91">codigo</text>
+<text class="ty" x="1250" y="91" text-anchor="end">varchar(40)</text>
+<text class="n" x="1058" y="113">nome</text>
+<text class="ty" x="1250" y="113" text-anchor="end">varchar(120)</text>
+<rect class="zb" x="1011.5" y="120" width="247" height="22"/>
+<text class="n" x="1058" y="135">fabricante</text>
+<text class="ty" x="1250" y="135" text-anchor="end">varchar(80)</text>
+<text class="n" x="1058" y="157">categoria</text>
+<text class="ty" x="1250" y="157" text-anchor="end">varchar(60)</text>
+<rect class="zb" x="1011.5" y="164" width="247" height="22"/>
+<text class="n" x="1058" y="179">descricao</text>
+<text class="ty" x="1250" y="179" text-anchor="end">text?</text>
+<text class="n" x="1058" y="201">unidade</text>
+<text class="ty" x="1250" y="201" text-anchor="end">varchar(10)</text>
+<rect class="zb" x="1011.5" y="208" width="247" height="22"/>
+<text class="n" x="1058" y="223">valor</text>
+<text class="ty" x="1250" y="223" text-anchor="end">decimal(10,2)</text>
+<text class="n" x="1058" y="245">quantidade</text>
+<text class="ty" x="1250" y="245" text-anchor="end">int</text>
+<rect class="zb" x="1011.5" y="252" width="247" height="22"/>
+<text class="n" x="1058" y="267">estoque_minimo</text>
+<text class="ty" x="1250" y="267" text-anchor="end">int</text>
+<text class="n" x="1058" y="289">criado_em</text>
+<text class="ty" x="1250" y="289" text-anchor="end">datetime</text>
+<rect class="zb" x="1011.5" y="296" width="247" height="22"/>
+<text class="n" x="1058" y="311">atualizado_em</text>
+<text class="ty" x="1250" y="311" text-anchor="end">datetime</text>
+</g>
+<g class="amber"><rect class="bx" x="1010" y="380" width="250" height="82" rx="6"/>
+<path class="hd" d="M1010 410V386a6 6 0 0 1 6-6h238a6 6 0 0 1 6 6V410z"/>
+<text class="tn" x="1022" y="400">peca_aplicacao</text>
+<text class="k" x="1020" y="429">PK FK</text>
+<text class="n b" x="1058" y="429">peca_id</text>
+<text class="ty" x="1250" y="429" text-anchor="end">int</text>
+<rect class="zb" x="1011.5" y="436" width="247" height="22"/>
+<text class="k" x="1020" y="451">PK</text>
+<text class="n b" x="1058" y="451">modelo</text>
+<text class="ty" x="1250" y="451" text-anchor="end">varchar(80)</text>
+</g>
+<g class="green"><rect class="bx" x="1010" y="520" width="250" height="148" rx="6"/>
+<path class="hd" d="M1010 550V526a6 6 0 0 1 6-6h238a6 6 0 0 1 6 6V550z"/>
+<text class="tn" x="1022" y="540">configuracao</text>
+<text class="k" x="1020" y="569">PK</text>
+<text class="n b" x="1058" y="569">id</text>
+<text class="ty" x="1250" y="569" text-anchor="end">int = 1</text>
+<rect class="zb" x="1011.5" y="576" width="247" height="22"/>
+<text class="n" x="1058" y="591">nome_organizacao</text>
+<text class="ty" x="1250" y="591" text-anchor="end">varchar(120)</text>
+<text class="n" x="1058" y="613">intervalo_troca_oleo_km</text>
+<text class="ty" x="1250" y="613" text-anchor="end">int</text>
+<rect class="zb" x="1011.5" y="620" width="247" height="22"/>
+<text class="n" x="1058" y="635">aviso_antecedencia_km</text>
+<text class="ty" x="1250" y="635" text-anchor="end">int</text>
+<text class="n" x="1058" y="657">itens_por_pagina</text>
+<text class="ty" x="1250" y="657" text-anchor="end">int</text>
+</g>
+<path class="halo" d="M270 65 L310 65 L310 87 L350 87"/><path class="ln" d="M270 65 L310 65 L310 87 L350 87"/>
+<path class="ln" d="M277 71 L277 59"/>
+<path class="ln" d="M282 71 L282 59"/>
+<path class="ln" d="M339 87 L350 93 M339 87 L350 87 M339 87 L350 81"/>
+<circle class="ck" cx="333" cy="87" r="4"/>
+<text class="lb" x="310" y="57" text-anchor="middle">possui</text>
+<path class="halo" d="M475 320 L475 256"/><path class="ln" d="M475 320 L475 256"/>
+<path class="ln" d="M481 313 L469 313"/>
+<path class="ln" d="M481 308 L469 308"/>
+<path class="ln" d="M475 267 L481 256 M475 267 L475 256 M475 267 L469 256"/>
+<circle class="ck" cx="475" cy="273" r="4"/>
+<text class="lb" x="483" y="292" text-anchor="start">abre</text>
+<path class="halo" d="M350 230 L285 230 L285 407 L270 407"/><path class="ln" d="M350 230 L285 230 L285 407 L270 407"/>
+<path class="ln" d="M343 224 L343 236"/>
+<path class="ln" d="M338 224 L338 236"/>
+<path class="ln" d="M281 407 L270 401 M281 407 L270 407 M281 407 L270 413"/>
+<circle class="ck" cx="287" cy="407" r="4"/>
+<text class="lb" x="317" y="222" text-anchor="middle">registra</text>
+<path class="halo" d="M350 245 L300 245 L300 587 L270 587"/><path class="ln" d="M350 245 L300 245 L300 587 L270 587"/>
+<path class="ln" d="M343 239 L343 251"/>
+<path class="ln" d="M338 239 L338 251"/>
+<path class="ln" d="M281 587 L270 581 M281 587 L270 587 M281 587 L270 593"/>
+<circle class="ck" cx="287" cy="587" r="4"/>
+<text class="lb" x="327" y="260" text-anchor="middle">gera</text>
+<path class="halo" d="M350 500 L330 500 L330 609 L270 609"/><path class="ln" d="M350 500 L330 500 L330 609 L270 609"/>
+<path class="ln" d="M343 494 L343 506"/>
+<path class="ln" d="M338 494 L338 506"/>
+<path class="ln" d="M281 609 L270 603 M281 609 L270 609 M281 609 L270 615"/>
+<circle class="ck" cx="287" cy="609" r="4"/>
+<text class="lb" x="298" y="602" text-anchor="middle">executa</text>
+<path class="halo" d="M350 429 L270 429"/><path class="ln" d="M350 429 L270 429"/>
+<path class="ln" d="M343 423 L343 435"/>
+<path class="ln" d="M338 423 L338 435"/>
+<path class="ln" d="M281 429 L270 423 M281 429 L270 429 M281 429 L270 435"/>
+<circle class="ck" cx="287" cy="429" r="4"/>
+<text class="lb" x="310" y="421" text-anchor="middle">escreve</text>
+<path class="halo" d="M600 65 L680 65"/><path class="ln" d="M600 65 L680 65"/>
+<path class="ln" d="M607 71 L607 59"/>
+<path class="ln" d="M612 71 L612 59"/>
+<path class="ln" d="M669 65 L680 71 M669 65 L680 65 M669 65 L680 59"/>
+<circle class="ck" cx="663" cy="65" r="4"/>
+<text class="lb" x="640" y="57" text-anchor="middle">contém</text>
+<path class="halo" d="M600 230 L640 230 L640 387 L680 387"/><path class="ln" d="M600 230 L640 230 L640 387 L680 387"/>
+<path class="ln" d="M607 236 L607 224"/>
+<circle class="ck" cx="615" cy="230" r="4"/>
+<path class="ln" d="M669 387 L680 393 M669 387 L680 387 M669 387 L680 381"/>
+<circle class="ck" cx="663" cy="387" r="4"/>
+<text class="lb" x="620" y="222" text-anchor="middle">origina</text>
+<path class="halo" d="M600 409 L680 409"/><path class="ln" d="M600 409 L680 409"/>
+<path class="ln" d="M607 415 L607 403"/>
+<path class="ln" d="M612 415 L612 403"/>
+<path class="ln" d="M669 409 L680 415 M669 409 L680 409 M669 409 L680 403"/>
+<circle class="ck" cx="663" cy="409" r="4"/>
+<text class="lb" x="640" y="401" text-anchor="middle">registra</text>
+<path class="halo" d="M1010 65 L970 65 L970 87 L930 87"/><path class="ln" d="M1010 65 L970 65 L970 87 L930 87"/>
+<path class="ln" d="M1003 59 L1003 71"/>
+<path class="ln" d="M998 59 L998 71"/>
+<path class="ln" d="M941 87 L930 81 M941 87 L930 87 M941 87 L930 93"/>
+<circle class="ck" cx="947" cy="87" r="4"/>
+<text class="lb" x="970" y="57" text-anchor="middle">usada em</text>
+<path class="halo" d="M1010 300 L970 300 L970 431 L930 431"/><path class="ln" d="M1010 300 L970 300 L970 431 L930 431"/>
+<path class="ln" d="M1003 294 L1003 306"/>
+<path class="ln" d="M998 294 L998 306"/>
+<path class="ln" d="M941 431 L930 425 M941 431 L930 431 M941 431 L930 437"/>
+<circle class="ck" cx="947" cy="431" r="4"/>
+<text class="lb" x="970" y="448" text-anchor="middle">movimenta</text>
+<path class="halo" d="M1135 322 L1135 380"/><path class="ln" d="M1135 322 L1135 380"/>
+<path class="ln" d="M1129 329 L1141 329"/>
+<path class="ln" d="M1129 334 L1141 334"/>
+<path class="ln" d="M1135 369 L1129 380 M1135 369 L1135 380 M1135 369 L1141 380"/>
+<circle class="ck" cx="1135" cy="363" r="4"/>
+<text class="lb" x="1143" y="355" text-anchor="start">serve em</text>
+</svg>
+</div>
+<figcaption>Notação pé de galinha: dois traços = exatamente um; traço e círculo = zero ou um; círculo e garfo = zero ou muitos. <code>configuracao</code> não se liga a nenhuma tabela (linha única, id = 1). Colunas com <code>?</code> aceitam nulo.</figcaption>
+</figure>
+<section>
+<div>
+<h2>Enums</h2>
+<table>
+<tr><th>Coluna</th><th>Valores</th></tr>
+<tr><td><code>usuario.perfil</code></td><td>ADMIN, GESTOR, MECANICO</td></tr>
+<tr><td><code>onibus.status</code></td><td>ATIVO, EM_REVISAO, EM_MANUTENCAO, INATIVO</td></tr>
+<tr><td><code>ordem_servico.status</code></td><td>ABERTO, EM_ANDAMENTO, FECHADO</td></tr>
+<tr><td><code>movimentacao_estoque.tipo</code></td><td>ENTRADA, SAIDA, USO_OS, DEVOLUCAO_OS</td></tr>
+</table>
+</div>
+<div>
+<h2>Ao excluir um registro</h2>
+<table>
+<tr><th>Excluir</th><th>Efeito</th></tr>
+<tr><td>ordem_servico</td><td>apaga <code>os_peca</code>, <code>observacao</code> e <code>historico_os</code>; em <code>movimentacao_estoque</code> o <code>os_id</code> vira nulo</td></tr>
+<tr><td>peca</td><td>apaga <code>peca_aplicacao</code> e <code>movimentacao_estoque</code>; bloqueada se estiver em alguma <code>os_peca</code></td></tr>
+<tr><td>onibus, usuario</td><td>bloqueada enquanto houver OS, observação, histórico ou movimentação ligados</td></tr>
+</table>
+</div>
+</section>
+</main>
+</body>
+</html>
