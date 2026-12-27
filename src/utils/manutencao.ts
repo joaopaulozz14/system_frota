@@ -35,7 +35,7 @@ export function situacaoManutencao(bus: OnibusType, config: ConfigType) {
 
 /** "faltam 1.200 km" ou "atrasada em 3.000 km" */
 export function textoFalta(faltaKm: number) {
-  return faltaKm > 0 ? `faltam ${formatarKm(faltaKm)}` : `atrasada em ${formatarKm(-faltaKm)}`;
+  return faltaKm > 0 ? `faltam ${formatarKm(faltaKm)}` : `atrasada em ${formatarKm(Math.abs(faltaKm))}`;
 }
 
 export const corNivel: Record<NivelAlerta, string> = {

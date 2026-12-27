@@ -1,6 +1,7 @@
 node_modules
 dist
 .env
+.env.test
 # gerado pelo "prisma generate" (roda sozinho no npm install)
 src/generated
 
