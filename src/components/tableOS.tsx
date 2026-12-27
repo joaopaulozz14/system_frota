@@ -12,7 +12,12 @@ import { usePaginacao } from "../utils/usePaginacao";
 import Paginacao from "./paginacao";
 
 function TableOS({ ordens }: { ordens: OrdemServicoType[] }) {
-  const { onibus, pecas, config } = useFrota();
+  const { onibus, pecas, pedidos, config } = useFrota();
+  /** Pedidos de peça pendentes por OS */
+  const aguardando = new Map<number, number>();
+  for (const p of pedidos) {
+    if (p.status === "pendente") aguardando.set(p.os_id, (aguardando.get(p.os_id) ?? 0) + 1);
+  }
   const navigate = useNavigate();
   const { itens, paginaAtual, totalPaginas, setPagina } = usePaginacao(
     ordens,
@@ -88,6 +93,14 @@ function TableOS({ ordens }: { ordens: OrdemServicoType[] }) {
                   </td>
                   <td className="status-cell">
                     <span className={`badge ${corStatusOS(os.status)}`}>{os.status}</span>
+                    {aguardando.get(os.id) && (
+                      <span
+                        className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle d-block mt-1"
+                        title="Peças pedidas que ainda não chegaram"
+                      >
+                        Aguardando peça ({aguardando.get(os.id)})
+                      </span>
+                    )}
                   </td>
                   <td className="text-nowrap">{formatarKm(os.km_registrado)}</td>
                   <td>{formatarData(os.data_abertura)}</td>

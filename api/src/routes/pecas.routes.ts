@@ -7,7 +7,7 @@ import { exigirPerfil } from "../middlewares/autenticacao.js";
 
 export const pecasRoutes = Router();
 
-const pecaSchema = z.object({
+export const pecaSchema = z.object({
   nome: z.string().trim().min(1, "Informe o nome").max(120),
   codigo: z.string().trim().toUpperCase().min(1, "Informe o código").max(40),
   fabricante: z.string().trim().min(1, "Informe o fabricante").max(80),

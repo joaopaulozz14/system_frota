@@ -11,6 +11,7 @@ import { ordensRoutes } from "./routes/ordens.routes.js";
 import { configRoutes } from "./routes/config.routes.js";
 import { comprasRoutes } from "./routes/compras.routes.js";
 import { notasRoutes } from "./routes/notas.routes.js";
+import { pedidosRoutes } from "./routes/pedidos.routes.js";
 import { PASTA_UPLOADS } from "./services/fotos.js";
 
 export const app = express();
@@ -37,6 +38,7 @@ app.use("/api/pecas", autenticar, pecasRoutes);
 app.use("/api/ordens", autenticar, ordensRoutes);
 app.use("/api/compras", autenticar, comprasRoutes);
 app.use("/api/notas-fiscais", autenticar, notasRoutes);
+app.use("/api/pedidos", autenticar, pedidosRoutes);
 app.use("/api/config", autenticar, configRoutes);
 
 app.use((_req, res) => {

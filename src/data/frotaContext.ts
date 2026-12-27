@@ -11,6 +11,7 @@ import type {
   NotaFiscalDetalhada,
   NotaFiscalType,
 } from "../types/notaFiscalType";
+import type { DadosPedido, DadosRecebimento, PedidoPecaType } from "../types/pedidoType";
 
 export type ItemPecaOS = OrdemServicoType["pecas"][number];
 
@@ -19,6 +20,8 @@ export type Db = {
   ordens: OrdemServicoType[];
   pecas: PecaType[];
   notas: NotaFiscalType[];
+  /** Pedidos de peça de todas as OS (mais recentes primeiro) */
+  pedidos: PedidoPecaType[];
   /** Histórico por OS; preenchido ao abrir os detalhes da OS */
   historico: Record<number, HistoricoOS[]>;
   /** Só é carregado para ADMIN */
@@ -73,6 +76,12 @@ export type FrotaContextType = Db & {
   carregarNota: (id: number) => Promise<Resultado<NotaFiscalDetalhada>>;
   /** Histórico de entradas, saídas e usos em OS de uma peça (mais recentes primeiro) */
   carregarMovimentacoes: (pecaId: number) => Promise<Resultado<MovimentacaoType[]>>;
+
+  /** Registra o pedido de uma peça que ainda vai chegar. Devolve o id do pedido. */
+  pedirPeca: (dados: DadosPedido) => Promise<Resultado<number>>;
+  /** Peça chegou: entra no catálogo (se nova) e no estoque, e vai para a OS. ADMIN/GESTOR. */
+  receberPedido: (id: number, dados: DadosRecebimento) => Promise<Resultado>;
+  cancelarPedido: (id: number) => Promise<Resultado>;
 
   salvarUsuario: (dados: DadosUsuario, id?: number) => Promise<Resultado<number>>;
   excluirUsuario: (id: number) => Promise<Resultado>;

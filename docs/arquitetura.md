@@ -25,7 +25,7 @@ Em desenvolvimento, o Vite serve o front-end e repassa as chamadas `/api` para a
 2. O modal chama `registrarCompra`, a função do contexto em [FrotaProvider.tsx](../src/data/FrotaProvider.tsx).
 3. O provider faz um `POST /api/compras` por meio do cliente HTTP em [api.ts](../src/api/api.ts), enviando o token.
 4. Na API, o middleware [autenticacao.ts](../api/src/middlewares/autenticacao.ts) confere o token.
-5. A rota em [compras.routes.ts](../api/src/routes/compras.routes.ts) valida os dados com Zod e abre uma **transação**: cria a nota (se for nova), a compra, a entrada no estoque e o histórico.
+5. A rota em [compras.routes.ts](../api/src/routes/compras.routes.ts) valida os dados com Zod e abre uma **transação**. Dentro dela, o serviço [compras.ts](../api/src/services/compras.ts) cria a nota (se for nova), a compra, a entrada no estoque e o histórico. O recebimento de um pedido de peça ([pedidos.routes.ts](../api/src/routes/pedidos.routes.ts)) usa o mesmo serviço.
 6. A API responde em JSON. O provider recarrega as peças e as notas, e a tela se atualiza.
 
 ---
@@ -74,7 +74,7 @@ Em desenvolvimento, o Vite serve o front-end e repassa as chamadas `/api` para a
 **Validação na fronteira (Zod).** Tudo que chega do cliente é validado e normalizado antes de ser usado. Exemplo: `notaFiscalSchema` em [notas.routes.ts](../api/src/routes/notas.routes.ts) deixa só os dígitos do CNPJ e recusa datas futuras. A regra é nunca confiar no front-end.
 
 **Transações (ACID).** Quando uma operação mexe em várias tabelas, ou tudo é gravado ou nada é. Exemplos:
-- `prisma.$transaction` na compra ([compras.routes.ts](../api/src/routes/compras.routes.ts));
+- `prisma.$transaction` na compra ([compras.routes.ts](../api/src/routes/compras.routes.ts)) e no recebimento de pedido de peça ([pedidos.routes.ts](../api/src/routes/pedidos.routes.ts));
 - `prisma.$transaction` ao finalizar a OS ([ordens.routes.ts](../api/src/routes/ordens.routes.ts)).
 
 **Concorrência e *race conditions*.** A saída de estoque usa uma atualização condicional: só baixa se a quantidade em estoque for maior ou igual à pedida.

@@ -10,6 +10,8 @@ import {
   FaTrash,
 } from "react-icons/fa";
 import ConfirmarModal from "../../components/confirmarModal";
+import PedidoModal from "../../components/pedidoModal";
+import TabelaPedidos from "../../components/tabelaPedidos";
 import { useFrota } from "../../data/frotaContext";
 import { useAuth } from "../../auth/authContext";
 import { formatarTipoVeiculo, fotoDoVeiculo } from "../../utils/veiculos";
@@ -61,6 +63,7 @@ function ConteudoDetalhesOS({ id }: { id: number }) {
     ordens,
     onibus,
     pecas,
+    pedidos,
     historico,
     carregarDetalhesOS,
     alterarStatusOS,
@@ -72,6 +75,7 @@ function ConteudoDetalhesOS({ id }: { id: number }) {
 
   const [acao, setAcao] = useState<Acao | null>(null);
   const [novaObservacao, setNovaObservacao] = useState("");
+  const [pedindo, setPedindo] = useState(false);
   const [salvando, setSalvando] = useState(false);
   // observações e histórico só vêm da API nos detalhes da OS
   const [carga, setCarga] = useState<"carregando" | "ok" | "erro">("carregando");
@@ -114,6 +118,17 @@ function ConteudoDetalhesOS({ id }: { id: number }) {
   );
   const historicoDaOS = historico[os.id] ?? [];
   const fechada = os.status === "Fechado";
+  const pedidosDaOS = pedidos.filter((p) => p.os_id === os.id);
+  const pendentes = pedidosDaOS.filter((p) => p.status === "pendente");
+
+  // finalizar com pedido pendente é permitido, mas avisa
+  const mensagemFinalizar = [
+    confirmacoes.finalizar.mensagem,
+    os.troca_oleo &&
+      `A troca de óleo será registrada no veículo com ${formatarKm(os.km_registrado)}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   const executarAcao = async () => {
     const atual = acao;
@@ -324,6 +339,30 @@ function ConteudoDetalhesOS({ id }: { id: number }) {
             </div>
           </div>
 
+          {/* Pedidos de peça (peças encomendadas que ainda vão chegar) */}
+          <div className="bg-white p-3 p-md-4 border rounded shadow-sm">
+            <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
+              <p className="fw-bold mb-0">
+                Pedidos de Peças
+                {pendentes.length > 0 && (
+                  <span className="badge bg-warning text-dark ms-2">
+                    {pendentes.length} aguardando
+                  </span>
+                )}
+              </p>
+              {!fechada && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-primary"
+                  onClick={() => setPedindo(true)}
+                >
+                  + Pedir peça
+                </button>
+              )}
+            </div>
+            <TabelaPedidos pedidos={pedidosDaOS} vazio="Nenhuma peça pedida para esta OS" />
+          </div>
+
           {/* Observações */}
           <div className="bg-white p-3 p-md-4 border rounded shadow-sm">
             <p className="fw-bold">Observações</p>
@@ -409,17 +448,35 @@ function ConteudoDetalhesOS({ id }: { id: number }) {
         show={!!acao}
         titulo={acao ? confirmacoes[acao].titulo : ""}
         mensagem={
-          !acao
-            ? ""
-            : acao === "finalizar" && os.troca_oleo
-              ? `${confirmacoes.finalizar.mensagem} A troca de óleo será registrada no veículo com ${formatarKm(os.km_registrado)}.`
-              : confirmacoes[acao].mensagem
+          !acao ? (
+            ""
+          ) : acao === "finalizar" ? (
+            <>
+              {pendentes.length > 0 && (
+                <div className="alert alert-warning py-2">
+                  <strong>
+                    {pendentes.length === 1
+                      ? "1 peça pedida ainda não chegou"
+                      : `${pendentes.length} peças pedidas ainda não chegaram`}
+                    :
+                  </strong>{" "}
+                  {pendentes.map((p) => p.descricao).join(", ")}. Se a OS for finalizada, essas
+                  peças vão só para o estoque quando chegarem.
+                </div>
+              )}
+              {mensagemFinalizar}
+            </>
+          ) : (
+            confirmacoes[acao].mensagem
+          )
         }
         textoConfirmar={acao ? confirmacoes[acao].botao : ""}
         variante={acao ? confirmacoes[acao].variante : "danger"}
         onConfirmar={executarAcao}
         onCancelar={() => setAcao(null)}
       />
+
+      {pedindo && <PedidoModal osId={os.id} onFechar={() => setPedindo(false)} />}
     </div>
   );
 }

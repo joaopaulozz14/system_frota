@@ -10,6 +10,7 @@ Sistema de gestão da frota de ônibus da Prefeitura de Corumbá. Ele controla o
 - **Ordens de serviço**: manutenção preventiva, preditiva ou corretiva; abertura, edição, mudança de status, peças usadas, observações e histórico. A troca de óleo é marcada na OS e registrada no veículo automaticamente ao finalizar.
 - **Peças**: catálogo com categorias fixas, estoque mínimo e histórico de cada peça (compras, saídas e usos em OS). A baixa no estoque é automática quando uma OS usa peças.
 - **Compras**: entrada de várias peças de uma nota fiscal de uma vez, com fornecedor e preço pago. Também dá para registrar a compra direto na OS, quando a peça foi comprada para ela.
+- **Pedidos de peças**: registra na OS uma peça encomendada antes de ela chegar, só com descrição, quantidade, fornecedor e previsão. Quando a peça chega, o gestor recebe o pedido e informa código, fabricante e aplicação: a peça entra no catálogo e no estoque e vai para a OS. A lista de OS e o menu mostram o que está aguardando entrega.
 - **Notas fiscais**: lista das notas de compra, com a comparação entre o valor da nota e o que já entrou no estoque (campos ainda em versão de demonstração).
 - **Usuários** e **configurações do sistema**, só para o perfil Administrador.
 - Pesquisa rápida (Ctrl+K) e layout responsivo; o menu lateral vira um botão em telas pequenas.
@@ -74,8 +75,8 @@ Para entrar, use o e-mail e a senha definidos em `ADMIN_EMAIL` e `ADMIN_SENHA` n
 | Perfil | Pode fazer |
 | --- | --- |
 | Administrador | Tudo, inclusive usuários e configurações |
-| Gestor | Cadastrar ônibus e peças, movimentar estoque, excluir OS |
-| Mecânico | Consultar, abrir e editar OS, mudar status, registrar observações, troca de óleo e compras |
+| Gestor | Cadastrar ônibus e peças, movimentar estoque, receber pedidos de peças, excluir OS |
+| Mecânico | Consultar, abrir e editar OS, mudar status, registrar observações, troca de óleo, compras e pedidos de peças |
 
 ## Estrutura
 

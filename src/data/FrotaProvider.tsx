@@ -25,6 +25,8 @@ import {
   notaDetalhadaDaApi,
   notaParaApi,
   osParaApi,
+  type ApiPedido,
+  pedidoDaApi,
 } from "../api/conversores";
 import { useAuth } from "../auth/authContext";
 import { FrotaContext, type Db, type FrotaContextType, type Resultado, type TipoAviso } from "./frotaContext";
@@ -35,14 +37,15 @@ import { FrotaContext, type Db, type FrotaContextType, type Resultado, type Tipo
  * As telas usam só o useFrota(); a conversão de formatos fica em api/conversores.ts.
  */
 
-type Parte = "onibus" | "pecas" | "ordens" | "usuarios" | "config" | "notas";
-const TODAS: Parte[] = ["onibus", "pecas", "ordens", "usuarios", "config", "notas"];
+type Parte = "onibus" | "pecas" | "ordens" | "usuarios" | "config" | "notas" | "pedidos";
+const TODAS: Parte[] = ["onibus", "pecas", "ordens", "usuarios", "config", "notas", "pedidos"];
 
 const DB_VAZIO: Db = {
   onibus: [],
   ordens: [],
   pecas: [],
   notas: [],
+  pedidos: [],
   historico: {},
   usuarios: [],
   config: {
@@ -74,22 +77,23 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
   const buscar = useCallback(
     async (partes: Parte[]) => {
       const quer = (p: Parte) => partes.includes(p);
-      const [onibus, pecas, ordens, usuarios, config, notas] = await Promise.all([
+      const [onibus, pecas, ordens, usuarios, config, notas, pedidos] = await Promise.all([
         quer("onibus") ? api<ApiOnibus[]>("GET", "/onibus") : null,
         quer("pecas") ? api<ApiPeca[]>("GET", "/pecas") : null,
         quer("ordens") ? api<ApiOS[]>("GET", "/ordens") : null,
         quer("usuarios") && ehAdmin ? api<ApiUsuario[]>("GET", "/usuarios") : null,
         quer("config") ? api<ApiConfig>("GET", "/config") : null,
         quer("notas") ? api<ApiNotaFiscal[]>("GET", "/notas-fiscais") : null,
+        quer("pedidos") ? api<ApiPedido[]>("GET", "/pedidos") : null,
       ]);
-      return { onibus, pecas, ordens, usuarios, config, notas };
+      return { onibus, pecas, ordens, usuarios, config, notas, pedidos };
     },
     [ehAdmin],
   );
 
   /** Coloca no estado o que veio da API */
   const aplicar = useCallback(
-    ({ onibus, pecas, ordens, usuarios, config, notas }: Awaited<ReturnType<typeof buscar>>) => {
+    ({ onibus, pecas, ordens, usuarios, config, notas, pedidos }: Awaited<ReturnType<typeof buscar>>) => {
       setDb((anterior) => {
         const base = anterior ?? DB_VAZIO;
         return {
@@ -106,6 +110,7 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
           ...(usuarios && { usuarios: usuarios.map(usuarioDaApi) }),
           ...(config && { config: configDaApi(config) }),
           ...(notas && { notas: notas.map(notaDaApi) }),
+          ...(pedidos && { pedidos: pedidos.map(pedidoDaApi) }),
         };
       });
     },
@@ -147,6 +152,12 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
       }),
     [aplicarDetalheOS],
   );
+
+  /** Atualiza as peças e o histórico de uma OS depois de mexer nos pedidos dela */
+  const recarregarOS = (id: number) =>
+    api<ApiOS>("GET", `/ordens/${id}`)
+      .then(aplicarDetalheOS)
+      .catch(() => undefined);
 
   const carregarNota = useCallback(
     (id: number) =>
@@ -235,7 +246,7 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
     excluirOS: (id) =>
       executar(async () => {
         await api("DELETE", `/ordens/${id}`);
-        await atualizar(["ordens", "pecas"]);
+        await atualizar(["ordens", "pecas", "pedidos"]);
       }),
 
     adicionarObservacao: (osId, texto) =>
@@ -308,6 +319,34 @@ export function FrotaProvider({ children }: { children: ReactNode }) {
         const compra = await api<{ id: number }>("POST", "/compras", dados);
         await atualizar(["pecas", "notas"]);
         return compra.id;
+      }),
+
+    // ===== Pedidos de peça =====
+    pedirPeca: (dados) =>
+      executar(async () => {
+        const pedido = await api<ApiPedido>("POST", "/pedidos", {
+          ...dados,
+          fornecedor: dados.fornecedor || undefined,
+          previsao_entrega: dados.previsao_entrega || undefined,
+          observacao: dados.observacao || undefined,
+        });
+        await atualizar(["pedidos"]);
+        await recarregarOS(pedido.os_id);
+        return pedido.id;
+      }),
+
+    receberPedido: (id, dados) =>
+      executar(async () => {
+        const pedido = await api<ApiPedido>("POST", `/pedidos/${id}/receber`, dados);
+        await atualizar(["pedidos", "pecas", "notas"]);
+        await recarregarOS(pedido.os_id);
+      }),
+
+    cancelarPedido: (id) =>
+      executar(async () => {
+        const pedido = await api<ApiPedido>("PATCH", `/pedidos/${id}/cancelar`);
+        await atualizar(["pedidos"]);
+        await recarregarOS(pedido.os_id);
       }),
 
     // ===== Usuários =====

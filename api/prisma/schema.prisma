@@ -30,12 +30,14 @@ model Usuario {
   criado_em     DateTime @default(now())
   atualizado_em DateTime @updatedAt
 
-  ordens_abertas OrdemServico[]        @relation("AutorAbertura")
-  observacoes    Observacao[]
-  historico      HistoricoOS[]
-  movimentacoes  MovimentacaoEstoque[]
-  compras        Compra[]
-  notas_fiscais  NotaFiscal[]
+  ordens_abertas    OrdemServico[]        @relation("AutorAbertura")
+  observacoes       Observacao[]
+  historico         HistoricoOS[]
+  movimentacoes     MovimentacaoEstoque[]
+  compras           Compra[]
+  notas_fiscais     NotaFiscal[]
+  pedidos           PedidoPeca[]          @relation("PedidoAutor")
+  pedidos_recebidos PedidoPeca[]          @relation("PedidoRecebedor")
 
   @@map("usuario")
 }
@@ -102,6 +104,7 @@ model Peca {
   aplicacoes    PecaAplicacao[]
   itens_os      OsPeca[]
   movimentacoes MovimentacaoEstoque[]
+  pedidos       PedidoPeca[]
 
   @@index([categoria])
   @@map("peca")
@@ -173,8 +176,52 @@ model Compra {
   nota_fiscal NotaFiscal?           @relation(fields: [nota_fiscal_id], references: [id])
   os          OrdemServico?         @relation(fields: [os_id], references: [id], onDelete: SetNull)
   itens       MovimentacaoEstoque[]
+  pedidos     PedidoPeca[]
 
   @@map("compra")
+}
+
+enum StatusPedido {
+  PENDENTE
+  RECEBIDO
+  CANCELADO
+}
+
+/// Peça pedida para uma OS antes de chegar. Ainda não se sabe código, fabricante e aplicação,
+/// então ela não entra no catálogo nem no estoque: isso só acontece ao ser recebida.
+model PedidoPeca {
+  id               Int          @id @default(autoincrement())
+  os_id            Int
+  /// Quem fez o pedido (qualquer perfil)
+  usuario_id       Int
+  /// Texto livre (ex.: "Pastilha de freio dianteira")
+  descricao        String       @db.VarChar(160)
+  quantidade       Int
+  unidade          String       @default("un") @db.VarChar(10)
+  fornecedor       String?      @db.VarChar(120)
+  previsao_entrega DateTime?    @db.Date
+  observacao       String?      @db.VarChar(255)
+  status           StatusPedido @default(PENDENTE)
+  data_pedido      DateTime     @default(now())
+
+  // ---- preenchidos no recebimento (ADMIN/GESTOR) ----
+  /// Peça do catálogo em que o pedido virou (existente ou catalogada na hora)
+  peca_id         Int?
+  /// Compra gerada no recebimento (entrada no estoque, valor, nota fiscal)
+  compra_id       Int?
+  recebido_por_id Int?
+  /// Data do recebimento ou do cancelamento
+  data_conclusao  DateTime?
+
+  os           OrdemServico @relation(fields: [os_id], references: [id], onDelete: Cascade)
+  usuario      Usuario      @relation("PedidoAutor", fields: [usuario_id], references: [id])
+  recebido_por Usuario?     @relation("PedidoRecebedor", fields: [recebido_por_id], references: [id])
+  peca         Peca?        @relation(fields: [peca_id], references: [id], onDelete: SetNull)
+  compra       Compra?      @relation(fields: [compra_id], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([os_id])
+  @@map("pedido_peca")
 }
 
 /// Registro de toda entrada e saída de estoque: quem, quando, quanto e por quê
@@ -236,6 +283,7 @@ model OrdemServico {
   historico      HistoricoOS[]
   movimentacoes  MovimentacaoEstoque[]
   compras        Compra[]
+  pedidos        PedidoPeca[]
 
   @@index([status])
   @@index([onibus_id])

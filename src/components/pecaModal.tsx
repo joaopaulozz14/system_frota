@@ -2,6 +2,7 @@ import { Button, Form, Modal } from "react-bootstrap";
 import { useForm } from "react-hook-form";
 import { useFrota } from "../data/frotaContext";
 import type { PecaType } from "../types/pecaType";
+import { categoriasPeca, unidades } from "../utils/pecas";
 
 type PecaModalProps = {
   /** Peça a editar; sem ela o formulário cadastra uma nova */
@@ -24,23 +25,6 @@ type FormPeca = {
   modelos: string[];
 };
 
-const unidades = ["un", "par", "jogo", "L", "kg", "m"];
-
-/** Categorias de peça aceitas no cadastro */
-const categoriasPeca = [
-  "Arrefecimento",
-  "Carroceria",
-  "Direção",
-  "Elétrica",
-  "Freios",
-  "Iluminação",
-  "Lubrificantes",
-  "Motor",
-  "Sensores",
-  "Suspensão",
-  "Transmissão",
-  "Outros",
-];
 
 /** Formulário de cadastro/edição de peça. Renderize só quando for abrir. */
 function PecaModal({ peca, onFechar, onSalvo }: PecaModalProps) {

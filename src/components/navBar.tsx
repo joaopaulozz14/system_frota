@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Offcanvas } from "react-bootstrap";
 import {
   BoxArrowRight,
+  Cart,
   House,
   Gear,
   Key,
@@ -27,6 +28,7 @@ const linksPrincipais = [
   { to: "/onibus", label: "Veículos", icone: <Truck /> },
   { to: "/os", label: "OS", icone: <Paperclip /> },
   { to: "/pecas", label: "Lista de Peças", icone: <Tools /> },
+  { to: "/pedidos", label: "Pedidos de Peças", icone: <Cart /> },
   { to: "/notas-fiscais", label: "Notas Fiscais", icone: <Receipt /> },
 ];
 
@@ -44,7 +46,8 @@ const iniciais = (nome: string) =>
     .join("");
 
 function ConteudoMenu({ onNavigate }: { onNavigate?: () => void }) {
-  const { config, usuarioAtual } = useFrota();
+  const { config, usuarioAtual, pedidos } = useFrota();
+  const pendentes = pedidos.filter((p) => p.status === "pendente").length;
   const { ehAdmin, sair } = useAuth();
   const [trocandoSenha, setTrocandoSenha] = useState(false);
 
@@ -71,6 +74,14 @@ function ConteudoMenu({ onNavigate }: { onNavigate?: () => void }) {
             className="sidebar-link"
           >
             {link.icone} {link.label}
+            {link.to === "/pedidos" && pendentes > 0 && (
+              <span
+                className="badge rounded-pill bg-warning text-dark ms-auto"
+                title="Pedidos aguardando entrega"
+              >
+                {pendentes}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>

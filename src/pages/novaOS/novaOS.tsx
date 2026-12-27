@@ -4,6 +4,9 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { TrashFill } from "react-bootstrap-icons";
 import PecaModal from "../../components/pecaModal";
 import CompraModal from "../../components/compraModal";
+import PedidoModal from "../../components/pedidoModal";
+import TabelaPedidos from "../../components/tabelaPedidos";
+import type { DadosPedido } from "../../types/pedidoType";
 import { useFrota } from "../../data/frotaContext";
 import { useAuth } from "../../auth/authContext";
 import { formatarData, formatarKm, hoje, tiposManutencao } from "../../utils/formatadores";
@@ -30,7 +33,8 @@ export default function NovaOS() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { onibus, pecas, ordens, usuarioAtual, criarOS, atualizarOS, notificar } = useFrota();
+  const { onibus, pecas, ordens, pedidos, usuarioAtual, criarOS, atualizarOS, pedirPeca, notificar } =
+    useFrota();
   const { podeGerenciar } = useAuth();
 
   const osEditando = id ? ordens.find((o) => o.id === Number(id)) : undefined;
@@ -39,7 +43,9 @@ export default function NovaOS() {
   const [catalogando, setCatalogando] = useState(false);
   // null = fechado; peca vazia = compra sem peça escolhida
   const [comprando, setComprando] = useState<{ pecaId?: number } | null>(null);
-  const [pecaParaAdicionar, setPecaParaAdicionar] = useState("");
+  const [pedindo, setPedindo] = useState(false);
+  // numa OS nova os pedidos ficam aqui até a OS ser salva
+  const [pedidosNovos, setPedidosNovos] = useState<Omit<DadosPedido, "os_id">[]>([]);
 
   const onibusInicial = searchParams.get("onibus") ?? "";
   const kmInicial = onibus.find((b) => String(b.id) === onibusInicial)?.km_atual;
@@ -129,7 +135,6 @@ export default function NovaOS() {
 
   const adicionarPeca = (pecaId: number) => {
     if (!pecaId) return;
-    setPecaParaAdicionar("");
     // sem estoque: abre a compra já com a peça; ao salvar, ela entra na OS
     if (disponivel(pecaId) <= 0) {
       setComprando({ pecaId });
@@ -157,9 +162,24 @@ export default function NovaOS() {
       const resultado = await criarOS(dados, data.observacao);
       if (!resultado.ok) return notificar(resultado.motivo, "danger");
       notificar(`OS #${resultado.valor} criada`);
+
+      // os pedidos de peça só podem ser gravados depois que a OS existe
+      let falhas = 0;
+      for (const pedido of pedidosNovos) {
+        const r = await pedirPeca({ ...pedido, os_id: resultado.valor });
+        if (!r.ok) falhas++;
+      }
+      if (falhas > 0) {
+        notificar(
+          `${falhas} pedido(s) de peça não foram registrados. Peça de novo na página da OS.`,
+          "warning",
+        );
+      }
       navigate(`/os/${resultado.valor}`);
     }
   };
+
+  const pedidosDaOS = osEditando ? pedidos.filter((p) => p.os_id === osEditando.id) : [];
 
   const pecasDisponiveis = pecas.filter(
     (p) => !pecasSelecionadas.some((s) => s.peca_id === p.id),
@@ -299,6 +319,14 @@ export default function NovaOS() {
               >
                 + Registrar compra
               </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-link px-0"
+                title="Peça encomendada que ainda vai chegar"
+                onClick={() => setPedindo(true)}
+              >
+                + Pedir peça
+              </button>
               {/* cadastrar peças é para ADMIN e GESTOR */}
               {podeGerenciar && (
                 <button
@@ -312,12 +340,13 @@ export default function NovaOS() {
             </div>
           </div>
 
-          <div className="d-flex flex-column flex-sm-row gap-2 mb-3">
+          <div className="mb-3">
+            {/* escolher a peça já a coloca na lista; o select volta para o placeholder */}
             <select
               className="form-select"
               aria-label="Escolha uma peça"
-              value={pecaParaAdicionar}
-              onChange={(e) => setPecaParaAdicionar(e.target.value)}
+              value=""
+              onChange={(e) => adicionarPeca(Number(e.target.value))}
             >
               <option value="">Escolha uma peça para adicionar</option>
               {pecasDisponiveis.map((p) => (
@@ -329,16 +358,6 @@ export default function NovaOS() {
                 </option>
               ))}
             </select>
-            <button
-              type="button"
-              className="btn btn-outline-primary flex-shrink-0"
-              disabled={!pecaParaAdicionar}
-              onClick={() => adicionarPeca(Number(pecaParaAdicionar))}
-            >
-              {pecaParaAdicionar && disponivel(Number(pecaParaAdicionar)) <= 0
-                ? "Comprar e adicionar"
-                : "Adicionar"}
-            </button>
           </div>
 
           {fields.length === 0 ? (
@@ -396,6 +415,51 @@ export default function NovaOS() {
           )}
         </div>
 
+        {/* Pedidos de peça: encomendadas, ainda sem código/fabricante */}
+        {(pedidosNovos.length > 0 || pedidosDaOS.length > 0) && (
+          <div className="pecas-section mb-4">
+            <div className="pecas-header">
+              <h6 className="mb-0">Peças pedidas (aguardando entrega)</h6>
+            </div>
+            {osEditando ? (
+              <>
+                <TabelaPedidos pedidos={pedidosDaOS} permitirReceber={false} />
+                <p className="text-muted small mt-2 mb-0">
+                  Para receber uma peça que chegou, use a página da OS ou a tela de Pedidos.
+                </p>
+              </>
+            ) : (
+              <>
+                <ul className="list-unstyled mb-2 d-flex flex-column gap-2">
+                  {pedidosNovos.map((p, index) => (
+                    <li key={index} className="peca-item">
+                      <div className="min-w-0 flex-grow-1">
+                        <div className="fw-semibold text-truncate">{p.descricao}</div>
+                        <small className="text-muted">
+                          {p.quantidade} {p.unidade}
+                          {p.fornecedor && ` · ${p.fornecedor}`}
+                          {p.previsao_entrega && ` · previsão ${formatarData(p.previsao_entrega)}`}
+                        </small>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-link text-danger"
+                        aria-label={`Remover pedido ${p.descricao}`}
+                        onClick={() => setPedidosNovos((lista) => lista.filter((_, i) => i !== index))}
+                      >
+                        <TrashFill />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-muted small mb-0">
+                  Os pedidos são registrados quando a OS for salva.
+                </p>
+              </>
+            )}
+          </div>
+        )}
+
         {!editando && (
           <div className="observacoes-section">
             <h6 className="mb-1">Observação inicial</h6>
@@ -421,7 +485,11 @@ export default function NovaOS() {
             {isSubmitting ? "Salvando..." : editando ? "Salvar alterações" : "Salvar OS"}
           </button>
           {!editando && (
-            <button type="button" className="btn btn-outline-secondary" onClick={() => reset()}>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => {
+                reset();
+                setPedidosNovos([]);
+              }}
+            >
               Limpar
             </button>
           )}
@@ -442,6 +510,16 @@ export default function NovaOS() {
                 "Peça catalogada sem estoque. Use “Registrar compra” para colocá-la na OS.",
                 "warning",
               );
+          }}
+        />
+      )}
+
+      {pedindo && (
+        <PedidoModal
+          osId={osEditando?.id}
+          onFechar={() => setPedindo(false)}
+          onSalvo={(dados) => {
+            if (!osEditando) setPedidosNovos((lista) => [...lista, dados]);
           }}
         />
       )}

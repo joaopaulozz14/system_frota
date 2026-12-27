@@ -94,6 +94,23 @@ erDiagram
         datetime data
     }
 
+    PEDIDO_PECA {
+        int id PK
+        int os_id FK
+        int usuario_id FK "quem pediu"
+        varchar descricao "texto livre: ainda sem codigo"
+        int quantidade
+        varchar unidade
+        varchar fornecedor
+        date previsao_entrega
+        enum status "PENDENTE RECEBIDO CANCELADO"
+        datetime data_pedido
+        int peca_id FK "preenchido no recebimento"
+        int compra_id FK "preenchido no recebimento"
+        int recebido_por_id FK
+        datetime data_conclusao
+    }
+
     NOTA_FISCAL {
         int id PK
         varchar numero
@@ -149,6 +166,10 @@ erDiagram
     USUARIO ||--o{ NOTA_FISCAL : cadastra
     USUARIO ||--o{ COMPRA : registra
     ORDEM_SERVICO |o--o{ COMPRA : "motiva"
+    ORDEM_SERVICO ||--o{ PEDIDO_PECA : aguarda
+    USUARIO ||--o{ PEDIDO_PECA : pede
+    PECA |o--o{ PEDIDO_PECA : "vira (ao receber)"
+    COMPRA |o--o{ PEDIDO_PECA : recebe
 ```
 
 ## O que mudou em relação ao diagrama antigo
@@ -165,6 +186,7 @@ erDiagram
 | `NOTA_FISCAL` | **nova** (campos de demonstração) | Lista de notas de compra; compara o valor da nota com o que já entrou no estoque. |
 | `ORDEM_SERVICO` | + `tipo_manutencao`, `troca_oleo` | Classificar a OS (preventiva, preditiva, corretiva) e registrar a troca de óleo no veículo ao finalizar. |
 | `COMPRA` | **nova** | Uma nota fiscal pode trazer várias peças. Cada peça vira uma entrada em `MOVIMENTACAO_ESTOQUE` com o preço pago. |
+| `PEDIDO_PECA` | **nova** | Peça encomendada para uma OS antes de chegar, ainda sem código nem fabricante. Não mexe no catálogo nem no estoque; ao ser recebida, vira uma `COMPRA` e a peça entra na OS. |
 | `OBSERVACAO`, `HISTORICO_OS` | `autor` (texto) → `usuario_id`; ganharam `id` e `os_id` | Ligação real com o usuário e com a OS. |
 | `CONFIGURACAO` | **nova** | Intervalo de troca de óleo, antecedência dos avisos, nome da organização. |
 | Status | viraram `enum` | O banco só aceita os valores válidos. |

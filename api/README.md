@@ -52,6 +52,24 @@ A API sobe em `http://localhost:3333/api`. Teste com `http://localhost:3333/api/
 | `npm run db:deploy` | Aplica as migrações pendentes (produção) |
 | `npm run db:seed` | Cria o admin, as configurações e os dados de exemplo |
 | `npm run db:studio` | Abre o Prisma Studio para ver e editar os dados no navegador |
+| `npm test` | Roda os testes uma vez |
+| `npm run test:watch` | Roda os testes de novo a cada arquivo salvo |
+| `npm run typecheck` | Confere os tipos do código e dos testes |
+
+## Testes
+
+Os testes ficam em `test/` e usam **Vitest** com **Supertest**: chamam as rotas de verdade, num banco MySQL só de testes.
+
+- O banco de testes é o mesmo servidor do `DATABASE_URL`, com `_teste` no fim do nome (`frota` → `frota_teste`). Para usar outro, defina `DATABASE_URL_TESTE` no `.env`.
+- Antes de rodar, o banco de testes é criado (se não existir) e recebe as migrações. Não precisa fazer nada à mão.
+- **Todas as tabelas do banco de testes são apagadas antes de cada teste.** Por segurança, os testes se recusam a rodar num banco cujo nome não termine em `_teste`.
+- `test/fabricas.ts` tem funções para criar os dados de cada teste (`criarUsuario("MECANICO")`, `criarPeca({ quantidade: 5 })`, `criarOS(...)`) e `api(token)` para fazer requisições já autenticadas.
+
+| Arquivo | O que cobre |
+|---|---|
+| `ordens.test.ts` | Baixa e devolução de estoque nas OS, estoque insuficiente, KM, permissões, troca de óleo |
+| `pedidos.test.ts` | Pedir, receber (peça nova ou do catálogo, OS fechada, recebimento duplo ou simultâneo, falha no meio) e cancelar pedidos de peça |
+| `formatos.test.ts` | Exemplo de teste unitário (status da peça), sem banco |
 
 ## Login
 
@@ -68,6 +86,8 @@ O token vale pelo tempo definido em `JWT_EXPIRA_EM` (padrão 8h).
 | Registrar troca de óleo | ✔ | ✔ | ✔ |
 | Cadastrar, editar e excluir ônibus e peças | ✔ | ✔ | |
 | Registrar compra (entrada de estoque) | ✔ | ✔ | ✔ |
+| Pedir peça para uma OS / cancelar o próprio pedido | ✔ | ✔ | ✔ |
+| Receber pedido de peça / cancelar qualquer pedido | ✔ | ✔ | |
 | Saída de estoque e entrada avulsa | ✔ | ✔ | |
 | Excluir OS | ✔ | ✔ | |
 | Usuários e configurações | ✔ | | |
@@ -91,6 +111,9 @@ Todas começam com `/api`.
 | GET/PUT/DELETE | `/pecas/:id` | Ver / editar cadastro / excluir |
 | GET/POST | `/pecas/:id/movimentacoes` | Histórico (com compra e OS) / entrada ou saída `{ tipo, quantidade, observacao? }` |
 | POST | `/compras` | Compra de uma ou várias peças `{ nota_fiscal_id? \| nota_fiscal?: {...}, fornecedor?, observacao?, os_id?, atualizar_valor, itens: [{ peca_id, quantidade, valor_unitario? }] }`. Liberado para todos os perfis. |
+| GET/POST | `/pedidos` | Pedidos de peça (`?status=PENDENTE\|RECEBIDO\|CANCELADO&os_id=`) / pedir `{ os_id, descricao, quantidade, unidade?, fornecedor?, previsao_entrega?, observacao? }` (a OS não pode estar fechada) |
+| POST | `/pedidos/:id/receber` | A peça chegou: `{ peca_id \| peca: {...cadastro sem valor}, quantidade, valor_unitario, nota_fiscal_id? \| nota_fiscal?, fornecedor?, atualizar_valor }`. Numa transação: cataloga a peça (se nova), registra a compra e coloca a peça na OS (se ela não estiver fechada). ADMIN e GESTOR |
+| PATCH | `/pedidos/:id/cancelar` | Cancela um pedido pendente (quem pediu, ADMIN ou GESTOR) |
 | GET/POST | `/notas-fiscais` | Listar (`?busca=`, com valor lançado e situação) / cadastrar (todos os perfis) |
 | GET/PUT/DELETE | `/notas-fiscais/:id` | Detalhes com itens lançados / editar / excluir (só sem itens) — editar e excluir: ADMIN e GESTOR |
 | GET/POST | `/ordens` | Listar (`?status=&tipo_manutencao=&onibus_id=&busca=`) / criar `{ ..., tipo_manutencao, troca_oleo }` |

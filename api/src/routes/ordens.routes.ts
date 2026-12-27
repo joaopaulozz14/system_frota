@@ -230,6 +230,17 @@ ordensRoutes.patch("/:id/status", async (req, res) => {
           : "OS reaberta";
     const historico = [{ acao, usuario_id: usuario.id }];
 
+    // finalizar com pedido de peça pendente é permitido, mas fica registrado
+    if (status === "FECHADO") {
+      const pendentes = await tx.pedidoPeca.count({ where: { os_id: id, status: "PENDENTE" } });
+      if (pendentes > 0) {
+        historico.push({
+          acao: `OS finalizada com ${pendentes} pedido(s) de peça pendente(s)`,
+          usuario_id: usuario.id,
+        });
+      }
+    }
+
     // troca de óleo: ao finalizar, o km da OS vira o da última troca (se for mais recente)
     if (status === "FECHADO" && atual.troca_oleo) {
       const { count } = await tx.onibus.updateMany({

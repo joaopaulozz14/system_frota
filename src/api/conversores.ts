@@ -17,6 +17,7 @@ import type {
   SituacaoNota,
 } from "../types/notaFiscalType";
 import type { TipoManutencao } from "../types/ordemServicoType";
+import type { PedidoPecaType, StatusPedido } from "../types/pedidoType";
 
 // ===================== Tipos da API =====================
 
@@ -354,6 +355,50 @@ export function notaParaApi(n: DadosNotaFiscal) {
     data_emissao: n.data_emissao,
     valor_total: n.valor_total,
     observacao: n.observacao || undefined,
+  };
+}
+
+// ===================== Pedidos de peça =====================
+
+export type ApiPedido = {
+  id: number;
+  os_id: number;
+  descricao: string;
+  quantidade: number;
+  unidade: string;
+  fornecedor: string | null;
+  previsao_entrega: string | null;
+  observacao: string | null;
+  status: "PENDENTE" | "RECEBIDO" | "CANCELADO";
+  data_pedido: string;
+  usuario_id: number;
+  compra_id: number | null;
+  data_conclusao: string | null;
+  usuario: { id: number; nome: string };
+  recebido_por: { id: number; nome: string } | null;
+  peca: { id: number; nome: string; codigo: string } | null;
+  os: { id: number; descricao: string; status: ApiStatusOS; onibus: { placa: string } };
+};
+
+export function pedidoDaApi(p: ApiPedido): PedidoPecaType {
+  return {
+    id: p.id,
+    os_id: p.os_id,
+    os: { descricao: p.os.descricao, status: statusOS[p.os.status], placa: p.os.onibus.placa },
+    descricao: p.descricao,
+    quantidade: p.quantidade,
+    unidade: p.unidade,
+    fornecedor: p.fornecedor ?? undefined,
+    previsao_entrega: p.previsao_entrega ?? undefined,
+    observacao: p.observacao ?? undefined,
+    status: p.status.toLowerCase() as StatusPedido,
+    data_pedido: dataHoraLocal(p.data_pedido),
+    pedido_por_id: p.usuario_id,
+    pedido_por: p.usuario.nome,
+    peca: p.peca ?? undefined,
+    compra_id: p.compra_id ?? undefined,
+    recebido_por: p.recebido_por?.nome,
+    data_conclusao: p.data_conclusao ? dataHoraLocal(p.data_conclusao) : undefined,
   };
 }
 
